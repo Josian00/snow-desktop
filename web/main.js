@@ -9,6 +9,7 @@ import {presentOf} from 'game/wardrobe.js';
 
 import Clutter, {animate, deliver, render, stage} from './gnome/clutter.js';
 import {wording} from './gnome/st.js';
+import * as saves from './saves.js';
 
 // ---- Things you may want to tweak ----
 const TALLEST = 1080, LOWEST = 860;     // height of the scene, in its own units
@@ -20,7 +21,7 @@ const DRIFT = 90;                       // seconds between colours of the ever c
 const SAVE_PAUSE = 20;                  // seconds between saves while playing
 // --------------------------------------
 
-const KEY = 'snow-desktop', SCENE = 'monitor-0', COLUMN = 6;    // the same format as the desktop version
+const SCENE = 'monitor-0', COLUMN = 6;    // the same format as the desktop version
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene'), ctx = canvas.getContext('2d');
@@ -30,19 +31,27 @@ wording.set('On the desktop: drag', 'In the snow: drag');
 
 // ---- Saving ----
 
-function load() {
+// Opened with a link that holds a game?
+if (saves.isLink(location.hash)) {
+    const link = location.hash;
+    history.replaceState(null, '', location.pathname + location.search);
     try {
-        const saved = JSON.parse(localStorage.getItem(KEY));
-        return saved && typeof saved === 'object' ? saved : {};
-    } catch {
-        return {};
+        const text = await saves.fromLink(link);
+        if (saves.stale() ? confirm('Replace your current game with the one from this link?') : true)
+            await saves.replace(text);
+    } catch (e) {
+        console.warn('Snow Desktop:', e);
+        alert("This link doesn't hold a saved game.");
     }
 }
 
-const saved = load();
-const game = new Game(saved.progress);
-const textures = createTextures();
-let scene = null, zoom = 1, sharpest = SHARPNESS, unsaved = 0, leaving = false;
+const saved = await saves.open();
+let game, textures;
+let scene = null, zoom = 1, sharpest = SHARPNESS;
+let leaving = false;        // the page is about to be loaded again
+let touched = false;        // somebody plays in this tab
+let progressed = false;     // or something was earned without doing anything
+let savedAt = null;
 
 function collect() {
     if (scene)
@@ -51,15 +60,21 @@ function collect() {
 }
 
 function store() {
-    if (leaving)
-        return;         // the page is about to load another game
-    unsaved = 0;
+    if (leaving || !scene || !(touched || progressed))
+        return;
     collect();
-    try {
-        localStorage.setItem(KEY, JSON.stringify(saved));
-    } catch (e) {
-        console.warn('Snow Desktop: could not save the game:', e);
+    progressed = false;
+    savedAt = saves.write(saved) ? new Date() : null;
+}
+
+// Several tabs can be open. The one that's played in saves the game, and the
+// others load it again when somebody comes back to them.
+function catchUp() {
+    if (!leaving && saves.stale()) {
+        leaving = true;
+        location.reload();
     }
+    return leaving;
 }
 
 // Moves everything to the same place in a scene of another width.
@@ -94,6 +109,7 @@ function build() {
     if (scene) {
         collect();
         scene.destroy();
+        scene = null;
     }
     stage.root = new Clutter.Actor({width, height});
     const area = {x: 0, y: 0, width, height, monitor: {x: 0, y: 0, width, height}};
@@ -134,9 +150,21 @@ function shine(colour) {
 
 // ---- The book ----
 
+try {
+    game = new Game(saved.progress);
+    textures = createTextures();
+    build();
+} catch (e) {
+    if (await saves.recover())
+        location.reload();
+    else
+        $('broken').hidden = false;
+    throw e;
+}
+
 const buy = (price, deliverTo) => game.spend(price) && deliverTo(scene);
 const book = new Book(game, {
-    settings: () => $('settings').showModal(),
+    settings: openSettings,
     fetch: kind => {
         // One copy at a time
         if (!scene.loot.items.some(i => i.copy && i.kind === kind))
@@ -163,7 +191,7 @@ game.onChange = () => {
         shown = now;
         scene?.refresh();
     }
-    unsaved ||= performance.now();
+    progressed = true;
 };
 
 // ---- The mouse ----
@@ -201,43 +229,99 @@ $('fullscreen').onclick = () => {
     else
         document.documentElement.requestFullscreen?.();
 };
-$('save').onclick = () => {
+
+const tell = text => ($('message').textContent = text);
+
+function openSettings() {
     store();
+    tell(savedAt ? `Last saved at ${savedAt.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}.`
+        : touched ? "This browser doesn't let the game save. Use a file or a link instead." : '');
+    $('settings').showModal();
+    // The extension's own storage isn't cleared anyway.
+    if (!saves.inExtension)
+        navigator.storage?.persisted?.().then(safe => ($('protect').hidden = safe), () => {});
+}
+
+$('protect').onclick = async () => {
+    const safe = await navigator.storage.persist().catch(() => false);
+    $('protect').hidden = safe;
+    tell(safe ? 'Done. The browser will only delete the game if you clear its data yourself.'
+        : "The browser didn't agree. Keep a file or a link of your game now and then.");
+};
+
+$('save').onclick = () => {
+    collect();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(saved)], {type: 'application/json'}));
     link.download = 'snow-desktop.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-$('load').onclick = () => $('file').click();
-$('file').onchange = async () => {
-    const [file] = $('file').files;
-    $('file').value = '';
+$('copy').onclick = async () => {
+    collect();
+    const link = await saves.toLink(saved);
     try {
-        const other = JSON.parse(await file.text());
-        if (!Number.isFinite(other?.progress?.stars))
-            throw new Error('no game in it');
-        if (confirm('Replace your current game with the one from the file?'))
-            replace(JSON.stringify(other));
+        await navigator.clipboard.writeText(link);
+        tell('Copied. Whoever opens the link gets a copy of your game as it is now.');
+    } catch {
+        prompt('Copy this link:', link);
+    }
+};
+
+// get() returns the text of another game.
+async function change(get, complaint) {
+    let text;
+    try {
+        text = await get();
     } catch (e) {
         console.warn('Snow Desktop:', e);
-        $('problem').textContent = "That file doesn't hold a saved game.";
+        tell(complaint);
+        return;
     }
+    if (confirm('Replace your current game with this one?'))
+        await start(text);
+}
+
+async function start(text) {
+    leaving = true;
+    await saves.replace(text);
+    location.reload();
+}
+
+$('load').onclick = () => $('file').click();
+$('file').onchange = () => {
+    const [file] = $('file').files;
+    $('file').value = '';
+    if (file)
+        change(async () => saves.check(await file.text()), "That file doesn't hold a saved game.");
+};
+$('paste').onclick = () => {
+    const link = prompt('Paste the link here:');
+    if (link)
+        change(() => saves.fromLink(link), "That link doesn't hold a saved game.");
 };
 $('restart').onclick = () => {
     if (confirm('Start over? Your snowmen, stars and collection will be gone.'))
-        replace(null);
+        start(null);
 };
-$('settings').onclose = () => ($('problem').textContent = '');
 
-function replace(text) {
-    if (text === null)
-        localStorage.removeItem(KEY);
-    else
-        localStorage.setItem(KEY, text);
-    leaving = true;
-    location.reload();
-}
+// ---- Saving at the right moments ----
+
+addEventListener('pointerdown', () => {
+    if (!catchUp() && !touched) {
+        touched = true;
+        store();        // so that other tabs know
+    }
+}, true);
+addEventListener('blur', store);
+addEventListener('pagehide', store);
+addEventListener('focus', catchUp);
+document.addEventListener('visibilitychange', () => document.hidden ? store() : catchUp());
+setInterval(() => touched && store(), SAVE_PAUSE * 1000);
+// The tab before this one may only just have saved.
+const opened = performance.now();
+addEventListener('storage', () => !touched && performance.now() - opened < 5000 && catchUp());
+addEventListener('hashchange', () => saves.isLink(location.hash) && location.reload());
 
 // ---- Every frame ----
 
@@ -263,7 +347,7 @@ function pace(ms) {
 let last = performance.now();
 function frame(now) {
     requestAnimationFrame(frame);
-    if (now - last < SHORTEST_FRAME)
+    if (!scene || now - last < SHORTEST_FRAME)
         return;
     const dt = Math.min(0.1, (now - last) / 1000);
     pace(now - last);
@@ -280,8 +364,6 @@ function frame(now) {
     } catch (e) {
         console.error('Snow Desktop:', e);      // and carry on
     }
-    if (unsaved && now - unsaved > SAVE_PAUSE * 1000)
-        store();
 }
 
 let resizing = 0;
@@ -289,10 +371,7 @@ addEventListener('resize', () => {
     clearTimeout(resizing);
     resizing = setTimeout(build, 200);
 });
-document.addEventListener('visibilitychange', () => document.hidden && store());
-addEventListener('pagehide', store);
 
-build();
 if (!Object.hasOwn(saved, SCENE))
     $('howto').showModal();
 requestAnimationFrame(frame);

@@ -361,9 +361,15 @@ const ICONS = {
 class Icon extends Widget {
     $create() {
         const size = this.icon_size ?? 16;
+        const make = (name, attributes) => {
+            const part = document.createElementNS('http://www.w3.org/2000/svg', name);
+            Object.entries(attributes).forEach(([key, value]) => part.setAttribute(key, value));
+            return part;
+        };
         const element = document.createElement('span');
-        element.innerHTML = `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true">` +
-            `<path fill="currentColor" d="${ICONS[this.icon_name]}"/></svg>`;
+        const svg = make('svg', {viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': 'true'});
+        svg.append(make('path', {fill: 'currentColor', d: ICONS[this.icon_name]}));
+        element.append(svg);
         return element;
     }
 }

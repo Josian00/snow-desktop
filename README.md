@@ -10,6 +10,7 @@ Roll snowballs, build and dress snowmen, throw snowballs at Santa, open presents
 > See [Battery](#battery) for how to use less.
 
 **[Play it in your browser](https://josian00.github.io/snow-desktop/web/)**, on any computer and without GNOME. ([How that works](web/README.md))
+It also comes [as an extension for new tabs](newtab/README.md).
 
 ## What you need
 

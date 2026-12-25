@@ -11,8 +11,23 @@ and is made for a mouse and a larger screen.
 
 Then open <http://localhost:8000/web/>. Opening `index.html` directly doesn't work, because browsers don't load modules from files.
 
-The game is saved in the browser. The settings (the gear in the book) can save it to a file and load it again.
-The files have the same format as `~/.local/state/snow-desktop.json` of the desktop version, so you can take your game along.
+## Your game
+
+It's saved in the browser by itself. If several tabs are open, the one you play in saves, and the others catch up when you go back to them.
+The settings (the gear in the book) have more:
+
+- **Protect my game** asks the browser not to clear it on its own when space runs low.
+- **Copy as a link** puts the whole game into a link. Keep it as a bookmark, open it on another computer or send your fjord to a friend.
+  The game is in the part after the `#`, which browsers don't send to the website.
+- **Save to a file** and **Load from a file** use the same format as the desktop version. To take a game to the desktop, run:
+
+  ```sh
+  gnome-extensions disable snow-desktop@fjord
+  cp ~/Downloads/snow-desktop.json ~/.local/state/snow-desktop.json
+  gnome-extensions enable snow-desktop@fjord
+  ```
+
+  This replaces the game on your desktop, so make a copy of the old file first if you want to keep it.
 
 ## Put it on a website
 
@@ -22,13 +37,16 @@ The files have the same format as `~/.local/state/snow-desktop.json` of the desk
 
 This fills `dist/web` with everything it needs. Upload that folder to any web server; there's nothing to install.
 
+There's also an extension that shows it [on every new tab](../newtab/README.md).
+
 ## How it works
 
 | | |
 |---|---|
 | `../snow-desktop@fjord/*.js` | The game itself, shared with the extension and unchanged |
 | `gnome/` | Small stand-ins for the parts of GNOME it uses, drawn on a canvas. The book becomes HTML. |
-| `main.js` | Starts it, saves it and passes on the mouse, like `extension.js` does in GNOME |
+| `main.js` | Starts it and passes on the mouse, like `extension.js` does in GNOME |
+| `saves.js` | Keeps the game in the browser, in files and in links |
 | `art/` | Smaller copies of the pictures, made by `make-art.py` |
 
 `index.html` has an import map that sends `gi://Clutter` and the like to the stand-ins. If the game starts to use another

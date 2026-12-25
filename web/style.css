@@ -86,8 +86,10 @@ dialog form { margin-top: 16px; text-align: right; }
 dialog button { padding: 8px 16px; border-radius: 99px; background: #26394b; }
 dialog button.main { background: #ffd66e; color: #1a2430; font-weight: bold; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-#problem { margin: 10px 0 0; color: #ffb3a0; }
-#problem:empty { display: none; }
+dialog h2 { margin: 18px 0 8px; font-size: 14px; }
+dialog p { margin: 10px 0; }
+#message { color: #ffd66e; }
+#message:empty { display: none; }
 
 #broken, noscript {
     position: fixed;

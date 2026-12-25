@@ -48,14 +48,21 @@
 
 <dialog id="settings">
     <h1>Settings</h1>
-    <p>Your game is saved in this browser. A saved file also works in the desktop version, and the other way round.</p>
+    <p>Your game is saved in this browser by itself.</p>
     <div class="buttons">
         <button type="button" id="fullscreen">Full screen</button>
-        <button type="button" id="save">Save to a file</button>
-        <button type="button" id="load">Load from a file</button>
+        <button type="button" id="protect" hidden>Protect my game</button>
         <button type="button" id="restart">Start over</button>
     </div>
-    <p id="problem" role="alert"></p>
+    <h2>Keep a copy, or move to another computer</h2>
+    <div class="buttons">
+        <button type="button" id="copy">Copy as a link</button>
+        <button type="button" id="paste">Open a link</button>
+        <button type="button" id="save">Save to a file</button>
+        <button type="button" id="load">Load from a file</button>
+    </div>
+    <p>The file also works in the desktop version, and the other way round.</p>
+    <p id="message" role="status"></p>
     <input type="file" id="file" accept=".json,application/json" hidden>
     <form method="dialog"><button class="main">Done</button></form>
 </dialog>

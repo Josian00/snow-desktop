@@ -1,0 +1,17 @@
+{
+    "manifest_version": 3,
+    "name": "Snow Desktop: a snowy new tab",
+    "short_name": "Snow Desktop",
+    "version": "1.0",
+    "description": "A snowy Norwegian fjord on every new tab. Build snowmen, throw snowballs at Santa and help the village grow.",
+    "homepage_url": "https://github.com/Josian00/snow-desktop",
+    "icons": {
+        "48": "icons/48.png",
+        "96": "icons/96.png",
+        "128": "icons/128.png"
+    },
+    "chrome_url_overrides": {
+        "newtab": "index.html"
+    },
+    "permissions": ["storage"]
+}
