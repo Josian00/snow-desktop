@@ -9,7 +9,7 @@ Roll snowballs, build and dress snowmen, throw snowballs at Santa, open presents
 > that took about 5.5 W extra at 60 frames per second, which cut the battery life of the otherwise idle laptop by more than half.
 > See [Battery](#battery) for how to use less.
 
-There's also a [browser version](web/README.md) that runs on any computer, without GNOME.
+**[Play it in your browser](https://josian00.github.io/snow-desktop/web/)**, on any computer and without GNOME. ([How that works](web/README.md))
 
 ## What you need
 
