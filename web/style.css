@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #0a121b;
+    color: #dfe8ef;
+    font: 14px/1.35 Ubuntu, 'Adwaita Sans', Cantarell, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* The wallpaper, and the northern lights in other colours on top of it */
+#sky, #sky img, #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+#sky img { object-fit: cover; }
+#sky .lights { opacity: 0; transition: opacity 5s ease-in-out; }
+#sky .lights.on { opacity: 1; }
+#scene { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+}
+button:disabled { cursor: default; }
+button:focus-visible { outline: 2px solid #ffd66e; outline-offset: 2px; }
+
+/* The star with the book, and the help */
+#bar {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+}
+#bar > button {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 14px !important;
+    border-radius: 99px;
+    background: rgba(12, 22, 32, 0.78);
+    font-size: 15px;
+    font-weight: bold;
+}
+#bar > button:hover { background: rgba(38, 57, 75, 0.9); }
+#bar span { display: grid; }
+
+.menu {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 72px);
+    overflow: auto;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    line-height: 1.3;
+}
+/* GNOME counts the width without the padding. */
+.menu * { box-sizing: content-box; }
+.menu, .menu .scroll { scrollbar-width: thin; scrollbar-color: #33485c transparent; }
+
+dialog {
+    max-width: 480px;
+    padding: 22px 26px;
+    border: 1px solid #26394b;
+    border-radius: 18px;
+    background: #121d28;
+    color: inherit;
+}
+dialog::backdrop { background: rgba(5, 10, 16, 0.55); }
+dialog h1 { margin: 0 0 10px; font-size: 20px; color: #ffd66e; }
+dialog ul { margin: 0; padding-left: 18px; }
+dialog li { margin: 7px 0; }
+dialog form { margin-top: 16px; text-align: right; }
+dialog button { padding: 8px 16px; border-radius: 99px; background: #26394b; }
+dialog button.main { background: #ffd66e; color: #1a2430; font-weight: bold; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#problem { margin: 10px 0 0; color: #ffb3a0; }
+#problem:empty { display: none; }
+
+#broken, noscript {
+    position: fixed;
+    inset: auto 0 45%;
+    text-align: center;
+    font-size: 18px;
+}

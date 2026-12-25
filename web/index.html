@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Desktop</title>
+<meta name="description" content="A snowy Norwegian fjord to play with. Build snowmen, throw snowballs at Santa and help the village grow.">
+<link rel="icon" href="art/icon.svg">
+<link rel="stylesheet" href="style.css">
+<!-- The game itself is shared with the GNOME extension. gnome/ stands in for what it expects from GNOME. -->
+<script type="importmap">
+{
+    "imports": {
+        "game/": "../snow-desktop@fjord/",
+        "cairo": "./gnome/cairo.js",
+        "gi://Clutter": "./gnome/clutter.js",
+        "gi://Cogl": "./gnome/cogl.js",
+        "gi://GdkPixbuf": "./gnome/unused.js",
+        "gi://Gio": "./gnome/unused.js",
+        "gi://GLib": "./gnome/glib.js",
+        "gi://GObject": "./gnome/gobject.js",
+        "gi://St": "./gnome/st.js",
+        "resource:///org/gnome/shell/ui/main.js": "./gnome/unused.js",
+        "resource:///org/gnome/shell/ui/panelMenu.js": "./gnome/menu.js",
+        "resource:///org/gnome/shell/ui/popupMenu.js": "./gnome/menu.js"
+    }
+}
+</script>
+<script type="module" src="main.js" onerror="document.getElementById('broken').hidden = false"></script>
+</head>
+<body>
+<div id="sky"><img src="art/fjord.webp" alt=""></div>
+<canvas id="scene" aria-label="A snowy fjord with a village, Christmas trees and snowmen"></canvas>
+<div id="bar"><button type="button" id="help" aria-label="How to play">?</button></div>
+
+<dialog id="howto">
+    <h1>Snow Desktop</h1>
+    <ul>
+        <li><b>Drag on the snow</b> to roll a snowball. Stack three for a snowman.</li>
+        <li><b>Throw snowballs</b> at Santa, the angler and the animals.</li>
+        <li><b>Click presents</b> to open them. Drag what's inside onto snowmen, trees and mountain tops.</li>
+        <li><b>Drag, scroll over or right-click</b> a tree to move, resize or remove it. Right-click also smashes snowballs and sells things.</li>
+        <li><b>Click the ★</b> at the top right for your collection, the shop and your goals.</li>
+    </ul>
+    <form method="dialog"><button class="main">Play</button></form>
+</dialog>
+
+<dialog id="settings">
+    <h1>Settings</h1>
+    <p>Your game is saved in this browser. A saved file also works in the desktop version, and the other way round.</p>
+    <div class="buttons">
+        <button type="button" id="fullscreen">Full screen</button>
+        <button type="button" id="save">Save to a file</button>
+        <button type="button" id="load">Load from a file</button>
+        <button type="button" id="restart">Start over</button>
+    </div>
+    <p id="problem" role="alert"></p>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <form method="dialog"><button class="main">Done</button></form>
+</dialog>
+
+<noscript>This game needs JavaScript.</noscript>
+<p id="broken" hidden>The game could not start. It needs an up-to-date browser.</p>
+</body>
+</html>
