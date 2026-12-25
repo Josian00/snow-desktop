@@ -22,6 +22,8 @@ the folder `dist/newtab-chrome`. It stays, as long as the folder does.
 
 ## Publish
 
+The texts and pictures for the stores are in [store/](store/listing.md).
+
 - **Firefox:** upload `newtab-firefox.zip` at <https://addons.mozilla.org/developers/>. An account is free. Choose *On this site* to list it
   for everybody, or *On your own* to only get a signed file back that you can install and share yourself.
 - **Chrome:** upload `newtab-chrome.zip` at <https://chrome.google.com/webstore/devconsole/>. This needs an account with a one-time fee.
