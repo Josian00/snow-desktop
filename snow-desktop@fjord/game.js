@@ -14,6 +14,11 @@ const STARS = {
     santa: 2, robbed: 3, naughty: 5, deer: 1, rudolph: 3,
     fed: 3, overboard: 2, long: 2, visitor: 5, ball: 1, animal: 2,
 };
+// What the village earns by itself, [at least, at most]
+const INCOME = {skater: [1, 1], train: [2, 5], longship: [3, 8]};
+const TREASURE = {chance: 0.08, stars: 25};     // sometimes the Viking ship finds one
+const BLESSING = 0.1;               // the church adds this share to everything that's earned
+const LAMP = {every: 300, hours: 10};           // seconds for a star from the lighthouse, and how long it goes on while nobody is there
 // What a present costs in the shop
 export const PRESENT_PRICES = {common: 10, rare: 30, epic: 80, legendary: 200};
 export const FISH_PRICE = 4;
@@ -21,12 +26,12 @@ export const FISH_PRICE = 4;
 export const TRADE = {common: 2, rare: 5, epic: 15, legendary: 40};
 // The village. The order is the order in the shop.
 export const UPGRADES = [
-    {id: 'rink', name: 'Skating rink', price: 100, about: 'Skaters on the ice by the village'},
-    {id: 'lighthouse', name: 'Lighthouse', price: 150, about: 'Sweeps its light over the fjord'},
-    {id: 'longship', name: 'Viking ship', price: 200, about: 'Sails across the fjord with lanterns'},
-    {id: 'church', name: 'Stave church', price: 300, about: 'With lit windows, at the foot of the mountain'},
+    {id: 'rink', name: 'Skating rink', price: 100, about: 'Skaters come and go, and each pays 1 ★ to get in'},
+    {id: 'lighthouse', name: 'Lighthouse', price: 150, about: `Earns 1 ★ every ${LAMP.every / 60} minutes, even while you are away`},
+    {id: 'longship', name: 'Viking ship', price: 200, about: `Brings home ${INCOME.longship.join(' to ')} ★ each time, or a treasure`},
+    {id: 'church', name: 'Stave church', price: 300, about: `Its blessing adds ${BLESSING * 100}% to all the stars you earn`},
     {id: 'castle', name: 'Castle', price: 800, about: 'High up on the mountain, with a road, torches and a dragon'},
-    {id: 'train', name: 'Mountain train', price: 400, about: 'Steams along the shore to its own halt'},
+    {id: 'train', name: 'Mountain train', price: 400, about: `Sells tickets for ${INCOME.train.join(' to ')} ★ each time it leaves`},
     {id: 'fireworks', name: 'Fireworks', price: 500, about: 'Every few minutes, and when there is something to celebrate'},
 ];
 // Things to choose from. Without a price they're free, needs: comes with a find.
@@ -205,6 +210,11 @@ export class Game {
                 this.chosen[type] = s.chosen[type];
         }
         this.wish = this._validWish(s.wish) ? s.wish : null;
+        const {lamp, blessing} = s;
+        this._lamp = Number.isFinite(lamp) && lamp <= Date.now() ? lamp : Date.now();     // the lighthouse has paid until then
+        this._blessing = blessing > 0 && blessing < 1 ? blessing : 0;   // a part of a star
+        this._payer = null;         // the scene whose village earns, so that several monitors don't pay twice
+        this._awake = 0;
         this.greeted = s.greeted === true;      // has been told about the star
         this._hello = 10;           // not right away, after logging in
         this._wishWait = rand(...FIRST_WISH);
@@ -220,6 +230,7 @@ export class Game {
             built: [...this.built], done: [...this.done], met: [...this.met],
             owned: [...this.owned], chosen: this.chosen,
             counts: this.counts, wish: this.wish, greeted: this.greeted,
+            lamp: this._lamp, blessing: this._blessing,
         };
     }
 
@@ -239,9 +250,21 @@ export class Game {
     // ---- Stars ----
 
     earn(stars, scene, x, y) {
-        this.stars += stars;
-        scene?.float(`+${stars} ★`, x, y);
+        const all = this._gain(stars);
+        scene?.float(`+${all} ★`, x, y);
         this._changed();
+    }
+
+    // Adds stars, and what the church gives on top. Returns how many it were.
+    _gain(stars) {
+        if (this.built.has('church')) {
+            this._blessing += stars * BLESSING;
+            const extra = Math.floor(this._blessing + 1e-6);
+            this._blessing = Math.max(0, this._blessing - extra);
+            stars += extra;
+        }
+        this.stars += stars;
+        return stars;
     }
 
     // Returns false if there aren't enough.
@@ -290,9 +313,9 @@ export class Game {
         for (const page of PAGES) {
             if (!this.pages.has(page.id) && page.kinds.every(k => this.found.has(k))) {
                 this.pages.add(page.id);
-                this.stars += PAGE_STARS;
+                const stars = this._gain(PAGE_STARS);
                 this._changed();
-                scene?.announce(`${page.name} complete!  +${PAGE_STARS} ★`, `Your reward: ${page.reward}`);
+                scene?.announce(`${page.name} complete!  +${stars} ★`, `Your reward: ${page.reward}`);
             }
         }
         this._countUp('collector', scene);
@@ -306,9 +329,9 @@ export class Game {
             return;
         const a = ACHIEVEMENTS.find(b => b.id === id);
         this.done.add(id);
-        this.stars += a.stars;
+        const stars = this._gain(a.stars);
         this._changed();
-        scene?.announce(`${a.name}  +${a.stars} ★`, a.about);
+        scene?.announce(`${a.name}  +${stars} ★`, a.about);
     }
 
     _countUp(id, scene) {
@@ -323,10 +346,43 @@ export class Game {
         if (this.built.has(id) || !this.spend(upgrade.price))
             return false;
         this.built.add(id);
+        if (id === 'lighthouse')
+            this._lamp = Date.now();
         this._changed();
         scene?.announce(`${upgrade.name} built!`, upgrade.about);
         this._countUp('village', scene);
         return true;
+    }
+
+    // Something in the village has brought in money.
+    _income(event, scene, x, y) {
+        if (scene !== this._payer)
+            return;
+        if (event === 'longship' && Math.random() < TREASURE.chance) {
+            scene.announce(`A treasure!  +${this._gain(TREASURE.stars)} ★`, 'The Viking ship has found it far away');
+            this._changed();
+            return;
+        }
+        const [least, most] = INCOME[event];
+        this.earn(Math.floor(rand(least, most + 1)), scene, x, y);
+    }
+
+    // The lighthouse goes by the clock, so it also earns while nothing runs.
+    _shine() {
+        const now = Date.now();
+        if (!this.built.has('lighthouse') || this._lamp > now)
+            this._lamp = now;       // or somebody has set the clock back
+        const due = Math.floor((now - this._lamp) / 1000 / LAMP.every);
+        if (!due || !this._payer)
+            return;
+        this._lamp += due * LAMP.every * 1000;
+        const stars = Math.min(due, LAMP.hours * 3600 / LAMP.every);
+        if (stars < 3) {
+            this.earn(stars, this._payer, ...this._payer.village.lantern);
+            return;
+        }
+        this._payer.announce(`Welcome back!  +${this._gain(stars)} ★`, 'The lighthouse kept shining while you were away');
+        this._changed();
     }
 
     // ---- Boats, paint, trees and northern lights ----
@@ -359,6 +415,8 @@ export class Game {
 
     // Everything interesting is reported here, with the place it happened at.
     tell(event, scene, x, y, data = {}) {
+        if (event in INCOME)
+            this._income(event, scene, x, y);
         if (event in STARS)
             this.earn(STARS[event] + (event === 'fed' ? FEAST[data.rarity] ?? 0 : 0), scene, x, y);
         switch (event) {
@@ -449,10 +507,10 @@ export class Game {
         this._lastWish = this.wish.type;
         this.wish = null;
         this._wishWait = rand(...WISH_PAUSE);
-        this.stars += WISH_STARS;
+        const stars = this._gain(WISH_STARS);
         this.counts.wishes++;
         this._changed();
-        scene.thank(who, `${who === 'cat' ? 'Purrrr ♥' : pick(['Tusen takk! ♥', 'How lovely! ♥', 'Thank you! ♥'])}  +${WISH_STARS} ★`);
+        scene.thank(who, `${who === 'cat' ? 'Purrrr ♥' : pick(['Tusen takk! ♥', 'How lovely! ♥', 'Thank you! ♥'])}  +${stars} ★`);
         this._countUp('wishes', scene);
     }
 
@@ -464,6 +522,8 @@ export class Game {
             this._changed();
         }
         const wishing = scenes.filter(s => s.fisher.visible);
+        this._payer = wishing[0] ?? null;
+        this._awake += dt;
         if (!this.wish && wishing.length && (this._wishWait -= dt) <= 0) {
             this._wishWait = 30;        // if there's nothing to wish for
             this.newWish(wishing);
@@ -471,6 +531,8 @@ export class Game {
         if ((this._look += dt) < 0.7)
             return;
         this._look = 0;
+        if (this._awake > 4)            // not right away, after logging in
+            this._shine();
         scenes.forEach(s => this._inspect(s));
     }
 

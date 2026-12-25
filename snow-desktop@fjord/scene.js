@@ -75,7 +75,7 @@ export class Scene {
         this._backFlakes = this._layer();
         this.village = new Village(this._layer(), area.monitor, textures,
             (x, y, scale, what = 'smoke', light = 1) => this._puff(what, x, y, scale, light),
-            (x, y) => this._spray(x, y, 50, 420, 15, this._tex.lights));
+            (x, y) => this._spray(x, y, 50, 420, 15, this._tex.lights), tell);
         const mountains = this._layer();
         this.fisher = new Fisher(this._layer(), area.monitor, textures,
             (x, y, count) => this._spray(x, y, count, 190, 5), game, tell);

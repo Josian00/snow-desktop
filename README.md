@@ -82,6 +82,16 @@ Click the golden star in the top bar for the collection, the shop, your trees, s
 You earn stars with hits, snowmen, feeding the cat, wishes, achievements and full pages of the book.
 They buy presents, buildings for the village, a castle, boats, tree styles and other colours for the northern lights.
 
+Most buildings also earn stars by themselves:
+
+| | |
+|---|---|
+| Skating rink | 1 ★ from every skater who comes |
+| Mountain train | 2 to 5 ★ each time it leaves |
+| Viking ship | 3 to 8 ★ for every trip across the fjord, and now and then a treasure |
+| Lighthouse | 1 ★ every 5 minutes, also while the computer is off (for up to 10 hours) |
+| Stave church | 10% on top of everything you earn |
+
 The number next to the stars is how many fish the cat has had.
 
 ## Settings

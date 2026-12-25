@@ -439,15 +439,21 @@ const PLACES = {
     rink: [2290, WATER + 46], lighthouse: [1330, WATER + 12], longship: [0, WATER + 78],
     church: [1652, WATER + 1], castle: [849, 902], train: [0, WATER + 4], fireworks: [2120, WATER],
 };
-const SKATERS = [['#b3303a', 0.23, 0.0], ['#3f7fb0', 0.31, 2.1], ['#d9a93a', -0.27, 3.6], ['#4d9a68', 0.19, 4.9]];
+const SKATERS = [
+    ['#b3303a', 0.23, 0.0], ['#3f7fb0', 0.31, 2.1], ['#d9a93a', -0.27, 3.6],
+    ['#4d9a68', 0.19, 4.9], ['#8d5fb5', -0.21, 1.2], ['#d8d3c4', 0.27, 5.6],
+];
+const COMING = [40, 110], STAYING = [120, 330];     // seconds between two skaters, and how long they skate
 
 export class Village {
-    // smoke(x, y, scale, what, light) and sparkle(x, y) are drawn by the scene.
-    constructor(layer, monitor, textures, smoke, sparkle) {
+    // smoke(x, y, scale, what, light) and sparkle(x, y) are drawn by the scene;
+    // tell(event, x, y) reports what brings in stars.
+    constructor(layer, monitor, textures, smoke, sparkle, tell) {
         this._layer = layer;
         this._tex = textures;
         this._smoke = smoke;
         this._sparkle = sparkle;
+        this._tell = tell;
         this._k = Math.max(monitor.width / WIDTH, monitor.height / HEIGHT);
         this._x0 = monitor.x + monitor.width / 2 - WIDTH / 2 * this._k;
         this._y0 = monitor.y + monitor.height / 2 - HEIGHT / 2 * this._k;
@@ -465,6 +471,11 @@ export class Village {
     // From the wallpaper's pixels to the scene
     place(x, y) {
         return [this._x0 + x * this._k, this._y0 + y * this._k];
+    }
+
+    // Just above the light of the lighthouse
+    get lantern() {
+        return this.place(PLACES.lighthouse[0], PLACES.lighthouse[1] - 190);
     }
 
     set visible(on) {
@@ -543,15 +554,18 @@ export class Village {
     _build_rink(layer) {
         const [x, y] = PLACES.rink;
         this._picture(layer, FRAMES.rink, x, y);
-        const skaters = SKATERS.map(([colour, speed, at]) => {
+        const skaters = SKATERS.map(([colour, speed, at], i) => {
             let stride = 0;
             const actor = this._picture(layer, [-12, -32, 24, 36, cr => drawSkater(cr, colour, stride)], x, y);
-            return {actor, speed, at, repaint: v => {
+            // here: 0 beside the ice, 1 on it. Some have been skating for a while.
+            const early = i < 3;
+            actor.visible = early;
+            return {actor, speed, at, here: early ? 1 : 0, stay: early ? rand(30, STAYING[1]) : 0, repaint: v => {
                 stride = v;
                 actor.art.queue_repaint();
             }};
         });
-        return {skaters, beat: 0};
+        return {skaters, beat: 0, wait: rand(15, 50)};
     }
 
     _build_lighthouse(layer) {
@@ -717,8 +731,30 @@ export class Village {
         const beat = rink.beat > 0.12;
         if (beat)
             rink.beat = 0;
+        const absent = rink.skaters.filter(s => s.stay <= 0 && s.here === 0);
+        if ((rink.wait -= dt) <= 0) {
+            rink.wait = rand(...COMING);
+            if (absent.length) {
+                const s = pick(absent);
+                s.stay = rand(...STAYING);
+                s.actor.visible = true;
+                this._tell('skater', ...this.place(x, y - 60));
+            }
+        }
+        const alone = absent.length >= rink.skaters.length - 1;
         rink.skaters.forEach((s, i) => {
-            const a = s.at + this._time * s.speed, out = 0.62 + 0.24 * Math.sin(this._time * 0.21 + i * 2);
+            if (s.stay <= 0 && s.here === 0)
+                return;
+            // The last one stays until somebody else comes.
+            s.stay = Math.max(alone ? 1 : 0, s.stay - dt);
+            const here = Math.min(1, Math.max(0, s.here + (s.stay > 0 ? dt : -dt) / 2.5));
+            if (here !== s.here) {
+                s.here = here;
+                s.actor.opacity = 255 * Math.min(1, here * 2);
+                s.actor.visible = here > 0;
+            }
+            const orbit = 0.62 + 0.24 * Math.sin(this._time * 0.21 + i * 2), out = orbit + (1.08 - orbit) * (1 - here) ** 2;
+            const a = s.at + this._time * s.speed;
             this._move(s.actor, this.place(x + 160 * out * Math.cos(a), y + 2 + 17 * out * Math.sin(a)));
             s.actor.scale_x = Math.sin(a) * s.speed > 0 ? -1 : 1;
             if (beat)
@@ -736,6 +772,7 @@ export class Village {
             s.dir *= -1;
             s.x = Math.min(WIDTH + 155, Math.max(-155, s.x));
             s.wait = rand(20, 60);
+            this._tell('longship', ...this.place(s.x, PLACES.longship[1] - 110));
             s.ship.visible = false;
             return;
         }
@@ -751,10 +788,12 @@ export class Village {
     _drive(t, dt) {
         const stop = TRACK - TRAIN - 8, away = -TRAIN - 40;
         t.wait -= dt;
-        if (t.phase === 'away' && t.wait <= 0)
+        if (t.phase === 'away' && t.wait <= 0) {
             t.phase = 'come';
-        else if (t.phase === 'halt' && t.wait <= 0)
+        } else if (t.phase === 'halt' && t.wait <= 0) {
             t.phase = 'leave';
+            this._tell('train', ...this.place(t.x + TRAIN / 2, PLACES.train[1] - 100));
+        }
         t.train.visible = t.phase !== 'away';
         let speed = 0;
         if (t.phase === 'come') {
