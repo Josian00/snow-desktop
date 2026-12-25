@@ -1,0 +1,5 @@
+dist/
+gschemas.compiled
+__pycache__/
+# An earlier version of the wallpaper
+/wallpaper/fjord-aurora-blue.png

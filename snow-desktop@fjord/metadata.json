@@ -1,0 +1,8 @@
+{
+  "uuid": "snow-desktop@fjord",
+  "name": "Snow Desktop",
+  "description": "A snowy Norwegian fjord that you can play with, right on your desktop background. Roll snowballs, build and dress snowmen, throw snowballs at Santa, open presents and help the village grow.\n\nAnimates constantly while the desktop is visible, which uses noticeably more battery. The frame rate can be lowered in the settings.",
+  "shell-version": ["50"],
+  "version-name": "1.0",
+  "settings-schema": "org.gnome.shell.extensions.snow-desktop"
+}

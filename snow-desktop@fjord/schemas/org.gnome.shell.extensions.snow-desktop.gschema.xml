@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.snow-desktop" path="/org/gnome/shell/extensions/snow-desktop/">
+    <key name="fps-mains" type="i">
+      <range min="30" max="60"/>
+      <default>60</default>
+      <summary>Frames per second while plugged in</summary>
+    </key>
+    <key name="fps-battery" type="i">
+      <range min="30" max="60"/>
+      <default>60</default>
+      <summary>Frames per second on battery</summary>
+    </key>
+    <key name="wallpaper-set" type="b">
+      <default>false</default>
+      <summary>Whether the fjord wallpaper has been set up once</summary>
+    </key>
+    <key name="old-wallpaper" type="as">
+      <default>[]</default>
+      <summary>The wallpaper from before: light, dark and how it is placed</summary>
+    </key>
+  </schema>
+</schemalist>
