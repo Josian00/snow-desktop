@@ -82,10 +82,9 @@ export default class SnowDesktopExtension extends Extension {
     // Something was earned, found or bought.
     _onGame() {
         this._book.refresh();
-        const {built, pages, chosen, counts} = this._game;
-        const shown = JSON.stringify([built.size, pages.size, chosen, counts.fed]);
-        if (this._shown !== shown) {
-            this._shown = shown;
+        const {look} = this._game;
+        if (this._shown !== look) {
+            this._shown = look;
             this._scenes.forEach(s => s.scene.refresh());
         }
         this._unsaved ||= GLib.get_monotonic_time();
@@ -109,6 +108,8 @@ export default class SnowDesktopExtension extends Extension {
             buyPresent: rarity => buy(PRESENT_PRICES[rarity], s => s.deliver(presentOf(rarity), {sure: true})),
             buyFish: () => buy(FISH_PRICE, s => s.deliver(Math.random() < 0.5 ? 'fish' : 'fish-herring')),
             build: id => scene() && this._game.build(id, scene()),
+            ring: () => this._game.ring(),
+            startWinter: () => this._game.startWinter(),
             plant: style => scene()?.plant(style),
             trees: () => this._scenes.flatMap(({scene: s}) => s.trees.map(tree => ({tree, scene: s})))
                 .sort((a, b) => a.scene.actor.x + a.tree.x - b.scene.actor.x - b.tree.x),

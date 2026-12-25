@@ -29,12 +29,12 @@ function fits(slot, {role, arms}) {
 
 export class Loot {
     // balls() returns the snowballs, summits() the mountain tops, fisher has
-    // the cat, confetti(x, y) celebrates an opened present, puff(what, x, y)
+    // the cat, wonders the sea serpent, confetti(x, y) celebrates an opened present, puff(what, x, y)
     // adds smoke or glitter, and found() is what's in the collection.
     // tell(event, x, y, data) reports what happens.
-    constructor(layer, width, height, {balls, trees, summits, fisher, confetti, puff, found, tell, listen}) {
+    constructor(layer, width, height, {balls, trees, summits, fisher, wonders, confetti, puff, found, tell, listen}) {
         Object.assign(this, {_layer: layer, _w: width, _h: height, _balls: balls, _trees: trees,
-            _summits: summits, _fisher: fisher, _confetti: confetti, _puff: puff,
+            _summits: summits, _fisher: fisher, _wonders: wonders, _confetti: confetti, _puff: puff,
             _found: found, _tell: tell, _listen: listen});
         this.items = [];
         this._time = 0;
@@ -140,7 +140,9 @@ export class Loot {
     _target(item) {
         const {x, y, slot} = item;
         if (slot === 'food' && this._fisher.catNear(x, y))
-            return {cat: true};
+            return {eater: this._fisher};
+        if (slot === 'food' && this._wonders.near(x, y))
+            return {eater: this._wonders};
         let best = null, nearest = Infinity;
         const consider = (place, d, reach) => {
             if (d < reach && d < nearest) {
@@ -255,8 +257,8 @@ export class Loot {
     drop(item, vx, vy) {
         item.held = false;
         const target = this._target(item);
-        if (target?.cat)
-            this._feed(item);
+        if (target?.eater)
+            this._feed(item, target.eater);
         else if (target)
             this._put(item, target);
         else
@@ -265,11 +267,12 @@ export class Loot {
             this._tell('starlight', item.x, item.y);
     }
 
-    _feed(item) {
+    _feed(item, eater) {
         const {x, y, rarity} = item;
         this.remove(item);
-        this._fisher.feed(rarity);
-        this._tell('fed', x, y + 45, {rarity});
+        eater.feed(rarity);
+        if (eater === this._fisher)
+            this._tell('fed', x, y + 45, {rarity});
     }
 
     // The tree is about to go: everything on it falls down.

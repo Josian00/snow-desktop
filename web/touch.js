@@ -43,6 +43,9 @@ export function aim(scene, x, y, zoom) {
         return exact;
     if (ballAt(scene, x, y))
         return near(itemAt, scene, x, y, REACH_ON_BALL / zoom) ?? exact;
+    const wonder = scene.wonders.at(x, y, REACH_ON_TREE / zoom);
+    if (wonder)
+        return {...wonder, removable: false};
     const tree = treeAt(scene, x, y), reach = (tree ? REACH_ON_TREE : REACH) / zoom;
     return near(itemAt, scene, x, y, reach) ?? (tree ? exact : near(ballAt, scene, x, y, reach) ??
         (animalAt(scene, x, y) ? null : near(animalAt, scene, x, y, reach)) ?? {x, y, removable: false});

@@ -12,31 +12,54 @@ const PAGE_STARS = 50;              // for a full page of the book
 const FEAST = {rare: 5, epic: 12};  // extra stars for feeding the cat something better
 const STARS = {
     santa: 2, robbed: 3, naughty: 5, deer: 1, rudolph: 3,
-    fed: 3, overboard: 2, long: 2, visitor: 5, ball: 1, animal: 2,
+    fed: 3, overboard: 2, long: 2, visitor: 5, ball: 1, animal: 2, skier: 2,
 };
-// What the village earns by itself, [at least, at most]
-const INCOME = {skater: [1, 1], train: [3, 8], longship: [2, 5], dragon: [5, 10]};
+// Buildings have three levels: what each costs, compared to the first, and how
+// much more it earns.
+export const LEVELS = {price: [1, 3, 10], income: [1, 2, 4]};
+// What the village earns by itself: [the building, at least, at most]
+const INCOME = {
+    skater: ['rink', 1, 1], train: ['train', 3, 8], longship: ['longship', 2, 5], dragon: ['castle', 5, 10],
+    ride: ['cable', 3, 5],
+};
 const TREASURE = {chance: 0.08, stars: 25};     // sometimes the Viking ship finds one
-const BLESSING = 0.1;               // the church adds this share to everything that's earned
+const BLESSING = [0.1, 0.2, 0.35];              // the church adds this share to everything that's earned
 // Seconds for a star from the lighthouse, how long it goes on while nobody is there, and after how long that's worth a banner
 const LAMP = {every: 60, hours: 3, welcome: 900};
-// Santa's pauses go by this much faster with fireworks. With the time he flies, that makes 10% more visits.
-export const EAGER = 1.12;
+// Santa's pauses go by this much faster with fireworks. With the time he flies, that makes 10, 20 or 30% more visits.
+const EAGER = [1.12, 1.23, 1.35];
+const FALLING = [10, 30];                       // stars for a shooting star
+const MAIL = {common: 2, rare: 5, epic: 12, legendary: 40};     // what the mail ship pays for the angler's catch
+const BELL_REST = 60;                    // minutes until Santa can be called again
+const HATCHES = 10;                      // fish until the egg hatches
+const GIFT = {seconds: 1800, fish: 0.1};        // until the sea serpent brings something, and what share of that a fish is worth
+const WINTER = 0.25;                            // every new winter adds this share to everything that's earned
 // What a present costs in the shop
 export const PRESENT_PRICES = {common: 10, rare: 30, epic: 80, legendary: 200};
 export const FISH_PRICE = 4;
 // What an item is worth when it's traded in
 export const TRADE = {common: 2, rare: 5, epic: 15, legendary: 40};
-// The village. The order is the order in the shop.
+// The village. The order is the order in the shop. about: what it does at a level.
+const span = (id, level) => INCOME[id].slice(1).map(n => n * LEVELS.income[level - 1]).join(' to ');
 export const UPGRADES = [
-    {id: 'rink', name: 'Skating rink', price: 100, about: 'Skaters come and go, and each pays 1 ★ to get in'},
-    {id: 'lighthouse', name: 'Lighthouse', price: 150, about: 'Earns 1 ★ a minute, even while you are away'},
-    {id: 'longship', name: 'Viking ship', price: 200, about: `Brings home ${INCOME.longship.join(' to ')} ★ each time, or a treasure`},
-    {id: 'church', name: 'Stave church', price: 300, about: `Its blessing adds ${BLESSING * 100}% to all the stars you earn`},
-    {id: 'castle', name: 'Castle', price: 800, about: `Its dragon brings ${INCOME.dragon.join(' to ')} ★ in gold from every flight`},
-    {id: 'train', name: 'Mountain train', price: 400, about: `Sells tickets for ${INCOME.train.join(' to ')} ★ each time it leaves`},
-    {id: 'fireworks', name: 'Fireworks', price: 500, about: 'Santa sees them and comes 10% more often'},
+    {id: 'rink', name: 'Skating rink', price: 100, about: n => `Skaters come and go, and each pays ${LEVELS.income[n - 1]} ★ to get in`},
+    {id: 'lighthouse', name: 'Lighthouse', price: 150, about: n => `Earns ${LEVELS.income[n - 1]} ★ a minute, even while you are away`},
+    {id: 'longship', name: 'Viking ship', price: 200, about: n => `Brings home ${span('longship', n)} ★ each time, or a treasure`},
+    {id: 'church', name: 'Stave church', price: 300, about: n => `Its blessing adds ${Math.round(BLESSING[n - 1] * 100)}% to all the stars you earn`},
+    {id: 'castle', name: 'Castle', price: 800, about: n => `Its ${n > 2 ? 'dragons bring' : 'dragon brings'} ${span('dragon', n)} ★ in gold from every flight`},
+    {id: 'train', name: 'Mountain train', price: 400, about: n => `Sells tickets for ${span('train', n)} ★ each time it leaves`},
+    {id: 'fireworks', name: 'Fireworks', price: 500, about: n => `Santa sees them and comes ${n * 10}% more often`},
 ];
+// The really big things
+export const WONDERS = [
+    {id: 'cable', name: 'Cable car', price: 1500, about: `Skiers pay ${INCOME.ride.slice(1).join(' to ')} ★ a ride and race down. Mind your snowballs!`},
+    {id: 'workshop', name: "Santa's workshop", price: 2500, about: 'The elves give away a present now and then, and a bell calls Santa'},
+    {id: 'observatory', name: 'Observatory', price: 3500, about: `Finds shooting stars. Click one for ${FALLING.join(' to ')} ★`},
+    {id: 'mailship', name: 'Mail ship', price: 5000, about: 'Buys everything the angler has caught since its last visit'},
+    {id: 'serpent', name: 'Mysterious egg', price: 8000, about: 'It seems to like fish. What could be in it?'},
+    {id: 'statue', name: 'Golden cat', price: 15000, about: 'Completely useless. But everybody can see that you made it'},
+];
+const FOR_GOOD = ['serpent', 'statue'];         // stay when a new winter begins
 // Things to choose from. Without a price they're free, needs: comes with a find.
 export const STYLES = {
     boat: [
@@ -134,6 +157,12 @@ export const ACHIEVEMENTS = [
     {id: 'wishes', name: 'Good neighbour', about: 'Grant ten wishes', stars: 40, goal: 10},
     {id: 'visitors', name: 'Wild encounters', about: 'Catch the fox, the moose and the troll', stars: 40, goal: 3},
     {id: 'village', name: 'Mayor', about: 'Build everything in the village', stars: 100, goal: UPGRADES.length},
+    {id: 'levels', name: 'Metropolis', about: 'Raise the whole village to level 3', stars: 500, goal: UPGRADES.length},
+    {id: 'caught', name: 'Stargazer', about: 'Catch ten shooting stars', stars: 100, goal: 10},
+    {id: 'skier', name: 'Avalanche', about: 'Hit a skier with a snowball', stars: 20},
+    {id: 'hatched', name: 'Something fishy', about: 'Find out what is in the egg', stars: 150},
+    {id: 'wonders', name: 'Wonder of the north', about: 'Own all six wonders', stars: 1000, goal: WONDERS.length},
+    {id: 'winter', name: 'Another winter', about: 'Start over with everything you have learned', stars: 100},
     {id: 'collector', name: 'Collector', about: 'Fill the whole book', stars: 200, goal: COLLECTABLE.length},
 ];
 
@@ -199,11 +228,11 @@ export class Game {
         this.stars = Number.isFinite(s.stars) ? Math.max(0, Math.floor(s.stars)) : 0;
         this.found = ids(s.found, COLLECTABLE);
         this.pages = ids(s.pages, PAGES.map(p => p.id));
-        this.built = ids(s.built, UPGRADES.map(u => u.id));
+        this.built = ids(s.built, [...UPGRADES, ...WONDERS].map(u => u.id));
         this.done = ids(s.done, ACHIEVEMENTS.map(a => a.id));
         this.met = ids(s.met, ['fox', 'moose', 'troll']);
         this.counts = {};
-        for (const key of ['presents', 'fed', 'shared', 'wishes'])
+        for (const key of ['presents', 'fed', 'shared', 'wishes', 'caught'])
             this.counts[key] = Number.isFinite(s.counts?.[key]) ? s.counts[key] : 0;
         // What was bought, as 'tree-palm', and what's in use
         this.owned = ids(s.owned, Object.entries(STYLES).flatMap(([type, list]) => list.map(({id}) => `${type}-${id}`)));
@@ -216,6 +245,17 @@ export class Game {
         const {lamp, blessing} = s;
         this._lamp = Number.isFinite(lamp) && lamp <= Date.now() ? lamp : Date.now();     // the lighthouse has paid until then
         this._blessing = blessing > 0 && blessing < 1 ? blessing : 0;   // a part of a star
+        const number = (n, most = Infinity) => Number.isFinite(n) && n > 0 ? Math.min(n, most) : 0;
+        this.levels = {};           // of the buildings that have been raised
+        for (const {id} of UPGRADES) {
+            const level = Math.floor(number(s.levels?.[id], LEVELS.price.length));
+            if (level > 1 && this.built.has(id))
+                this.levels[id] = level;
+        }
+        this.winters = Math.floor(number(s.winters));
+        this.hold = Math.floor(number(s.hold));         // what the mail ship will pay
+        this.serpent = {fed: Math.floor(number(s.serpent?.fed)), gift: number(s.serpent?.gift, 1)};
+        this._bell = number(s.bell, Date.now());        // when it was rung
         this._payer = null;         // the scene whose village earns, so that several monitors don't pay twice
         this._awake = 0;
         this.greeted = s.greeted === true;      // has been told about the star
@@ -234,16 +274,25 @@ export class Game {
             owned: [...this.owned], chosen: this.chosen,
             counts: this.counts, wish: this.wish, greeted: this.greeted,
             lamp: this._lamp, blessing: this._blessing,
+            levels: this.levels, winters: this.winters, hold: this.hold, serpent: this.serpent, bell: this._bell,
         };
     }
 
     _changed() {
         this.counts.visitors = this.met.size;
-        this.counts.village = this.built.size;
+        const have = list => list.filter(({id}) => this.built.has(id)).length;
+        this.counts.village = have(UPGRADES);
+        this.counts.wonders = have(WONDERS);
+        this.counts.levels = UPGRADES.filter(({id}) => this.level(id) === LEVELS.price.length).length;
         this.counts.collector = this.found.size;
         this.counts.feast = this.counts.fed;
         this.version++;
         this.onChange?.();
+    }
+
+    // Changes whenever the scenes have to show something else.
+    get look() {
+        return JSON.stringify([[...this.built], this.levels, this.winters, this.serpent.fed, this.pages.size, this.chosen, this.counts.fed]);
     }
 
     count(achievement) {
@@ -258,16 +307,18 @@ export class Game {
         this._changed();
     }
 
-    // Adds stars, and what the church gives on top. Returns how many it were.
+    // How much is added to everything that's earned
+    get bonus() {
+        return (BLESSING[this.level('church') - 1] ?? 0) + WINTER * this.winters;
+    }
+
+    // Adds stars and the bonus. Returns how many it were.
     _gain(stars) {
-        if (this.built.has('church')) {
-            this._blessing += stars * BLESSING;
-            const extra = Math.floor(this._blessing + 1e-6);
-            this._blessing = Math.max(0, this._blessing - extra);
-            stars += extra;
-        }
-        this.stars += stars;
-        return stars;
+        this._blessing += stars * this.bonus;
+        const extra = Math.floor(this._blessing + 1e-6);
+        this._blessing = Math.max(0, this._blessing - extra);
+        this.stars += stars + extra;
+        return stars + extra;
     }
 
     // Returns false if there aren't enough.
@@ -344,30 +395,128 @@ export class Game {
 
     // ---- The village ----
 
+    // 0 if it isn't there yet
+    level(id) {
+        return this.built.has(id) ? this.levels[id] ?? 1 : 0;
+    }
+
+    // What it costs to build or to raise by a level; null if there's nothing more to do.
+    nextPrice(id) {
+        const wonder = WONDERS.find(w => w.id === id);
+        if (wonder)
+            return this.built.has(id) ? null : wonder.price;
+        const times = LEVELS.price[this.level(id)];
+        return times ? UPGRADES.find(u => u.id === id).price * times : null;
+    }
+
     build(id, scene) {
-        const upgrade = UPGRADES.find(u => u.id === id);
-        if (this.built.has(id) || !this.spend(upgrade.price))
+        const {name, about} = [...UPGRADES, ...WONDERS].find(u => u.id === id), price = this.nextPrice(id);
+        if (price === null || !this.spend(price))
             return false;
+        const level = this.level(id) + 1;
         this.built.add(id);
-        if (id === 'lighthouse')
+        if (level > 1)
+            this.levels[id] = level;
+        else if (id === 'lighthouse')
             this._lamp = Date.now();
         this._changed();
-        scene?.announce(`${upgrade.name} built!`, upgrade.about);
-        this._countUp('village', scene);
+        const text = typeof about === 'string' ? about : about(level);
+        scene?.announce(level > 1 ? `${name}: level ${level}!` : id === 'serpent' ? 'An egg?!' : `${name} built!`, text);
+        for (const goal of ['village', 'levels', 'wonders'])
+            this._countUp(goal, scene);
+        return true;
+    }
+
+    // Is this the scene whose village earns?
+    earns(scene) {
+        return scene === this._payer;
+    }
+
+    // How eagerly Santa comes
+    get eager() {
+        return EAGER[this.level('fireworks') - 1] ?? 1;
+    }
+
+    // ---- A new winter ----
+
+    get winterBonus() {
+        return WINTER;
+    }
+
+    get canStartWinter() {
+        return [...UPGRADES, ...WONDERS].every(({id}) => this.built.has(id));
+    }
+
+    startWinter() {
+        if (!this.canStartWinter)
+            return;
+        this.built = new Set(FOR_GOOD);
+        this.levels = {};
+        this.hold = 0;
+        this.winters++;
+        this._changed();
+        this._payer?.announce(`Your winter no. ${this.winters + 1} begins`, `Everything you earn is now worth ${WINTER * 100 * this.winters}% more`);
+        this.achieve('winter', this._payer);
+    }
+
+    // ---- The wonders ----
+
+    // Minutes until the bell of the workshop can be rung
+    get bellRests() {
+        return Math.max(0, Math.ceil(BELL_REST - (Date.now() - this._bell) / 60000));
+    }
+
+    // Calls Santa. Returns false if he has only just been called.
+    ring(scene = this._payer) {
+        if (!this.built.has('workshop') || this.bellRests || !scene?.callSanta())
+            return false;
+        this._bell = Date.now();
+        this._changed();
+        return true;
+    }
+
+    get eggNeeds() {
+        return HATCHES;
+    }
+
+    get hatched() {
+        return this.serpent.fed >= HATCHES;
+    }
+
+    // A fish for the egg or for what came out of it
+    feedSerpent(rarity, scene) {
+        const before = this.hatched;
+        this.serpent.fed += {rare: 2, epic: 3}[rarity] ?? 1;
+        if (before)
+            this.serpent.gift = Math.min(1, this.serpent.gift + GIFT.fish);
+        this._changed();
+        if (this.hatched && !before) {
+            scene.announce('It has hatched!', 'A sea serpent. It brings you presents, sooner if it gets fish');
+            this.achieve('hatched', scene);
+        }
+    }
+
+    // Is it time for a present from the sea serpent?
+    giftDue(dt) {
+        this.serpent.gift += dt / GIFT.seconds;
+        if (this.serpent.gift < 1)
+            return false;
+        this.serpent.gift = 0;
+        this._changed();
         return true;
     }
 
     // Something in the village has brought in money.
     _income(event, scene, x, y) {
-        if (scene !== this._payer)
+        if (!this.earns(scene))
             return;
+        const [id, least, most] = INCOME[event], times = LEVELS.income[this.level(id) - 1] ?? 1;
         if (event === 'longship' && Math.random() < TREASURE.chance) {
-            scene.announce(`A treasure!  +${this._gain(TREASURE.stars)} ★`, 'The Viking ship has found it far away');
+            scene.announce(`A treasure!  +${this._gain(TREASURE.stars * times)} ★`, 'The Viking ship has found it far away');
             this._changed();
             return;
         }
-        const [least, most] = INCOME[event];
-        this.earn(Math.floor(rand(least, most + 1)), scene, x, y);
+        this.earn(Math.floor(rand(least, most + 1)) * times, scene, x, y);
     }
 
     // The lighthouse goes by the clock, so it also earns while nothing runs.
@@ -379,7 +528,7 @@ export class Game {
         if (!due || !this._payer)
             return;
         this._lamp += due * LAMP.every * 1000;
-        const stars = Math.min(due, LAMP.hours * 3600 / LAMP.every);
+        const stars = Math.min(due, LAMP.hours * 3600 / LAMP.every) * LEVELS.income[this.level('lighthouse') - 1];
         if (due * LAMP.every < LAMP.welcome) {
             this.earn(stars, this._payer, ...this._payer.village.lantern);
             return;
@@ -432,6 +581,7 @@ export class Game {
         case 'long':
         case 'giant':
         case 'moose':
+        case 'skier':
             this.achieve(event, scene);
             break;
         case 'starlight':       // the aurora star on a tree, unless another colour is on
@@ -459,8 +609,25 @@ export class Game {
             break;
         case 'catch':
             this.find(`catch-${data.prey}`, scene, x, y);
+            if (this.built.has('mailship') && this.earns(scene)) {
+                this.hold += MAIL[CATCHES[`catch-${data.prey}`].rarity];
+                this._changed();
+            }
             if (data.prey === 'gold')
                 this.earn(25, scene, x, y);
+            break;
+        case 'mail':
+            if (this.earns(scene) && this.hold) {
+                const stars = this._gain(this.hold);
+                this.hold = 0;
+                scene.float(`Catch sold: +${stars} ★`, x, y);
+                this._changed();
+            }
+            break;
+        case 'star':
+            this.counts.caught++;
+            this.earn(Math.floor(rand(FALLING[0], FALLING[1] + 1)), scene, x, y);
+            this._countUp('caught', scene);
             break;
         case 'visitor':
             this.met.add(data.who);

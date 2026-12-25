@@ -24,6 +24,7 @@ Every new tab opens onto a snowy fjord under the northern lights. Just watch the
 - Put a hat on every mountain top.
 - Feed fish to the angler's cat, and look out for the fox, the moose and the troll.
 - Earn stars for a skating rink, a lighthouse, a Viking ship, a castle with a dragon and more.
+- Save up for a cable car, Santa's workshop, an observatory with shooting stars, and a mysterious egg.
 - Paint the northern lights in other colours, choose a new boat and plant unusual trees.
 - Fill the book with everything you find, and reach all the goals.
 

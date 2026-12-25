@@ -278,6 +278,14 @@ export class Santa {
         this._flight = null;
     }
 
+    // Returns false if he is here already.
+    call() {
+        if (this._flight)
+            return false;
+        this.launch();
+        return true;
+    }
+
     launch() {
         this._end();
         const u = Math.min(UNIT, this._w / 14);

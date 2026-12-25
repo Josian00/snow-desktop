@@ -284,6 +284,8 @@ const book = new Book(game, {
     buyPresent: rarity => buy(PRESENT_PRICES[rarity], s => s.deliver(presentOf(rarity), {sure: true})),
     buyFish: () => buy(FISH_PRICE, s => s.deliver(Math.random() < 0.5 ? 'fish' : 'fish-herring')),
     build: id => game.build(id, scene),
+    ring: () => game.ring(),
+    startWinter: () => game.startWinter(),
     plant: style => scene.plant(style),
     trees: () => scene.trees.map(tree => ({tree, scene})).sort((a, b) => a.tree.x - b.tree.x),
     newWish: () => game.newWish([scene]),
@@ -304,9 +306,8 @@ $('close').onclick = () => book.menu.close();
 let shown = '';
 game.onChange = () => {
     book.refresh();
-    const now = JSON.stringify([game.built.size, game.pages.size, game.chosen, game.counts.fed]);
-    if (shown !== now) {
-        shown = now;
+    if (shown !== game.look) {
+        shown = game.look;
         scene?.refresh();
     }
     progressed = true;

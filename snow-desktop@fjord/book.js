@@ -12,15 +12,16 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {paintBoat} from './boats.js';
 import {drawPrey} from './fisher.js';
-import {ACHIEVEMENTS, CATCHES, FISH_PRICE, PAGES, PRESENT_PRICES, STYLES, UPGRADES, itemName, itemRarity} from './game.js';
+import {ACHIEVEMENTS, CATCHES, FISH_PRICE, PAGES, PRESENT_PRICES, STYLES, UPGRADES, WONDERS, itemName, itemRarity} from './game.js';
 import {paintAurora} from './lights.js';
 import {MAX_TREES, paintTree} from './trees.js';
 import {drawUpgrade} from './village.js';
+import {drawWonder} from './wonders.js';
 import {RARITIES, describe, drawFish, presentOf} from './wardrobe.js';
 
 const WIDTH = 590;
 const COLUMNS = 5;
-const SHELVES = ['Presents', 'Village', 'Boat', 'Northern lights'];
+const SHELVES = ['Presents', 'Village', 'Wonders', 'Boat', 'Northern lights'];
 const TILE = 'border-radius: 12px; padding: 7px 4px; background-color: #1d2d3c;';
 const DIM = 'color: #8fa3b3;';
 
@@ -111,7 +112,11 @@ class SnowDesktopBook extends PanelMenu.Button {
         item.add_child(this._body);
         this.menu.box.style = 'background-color: #121d28; border: 1px solid #26394b; padding: 0;';
         this.menu.addMenuItem(item);
-        this.menu.connect('open-state-changed', (_m, open) => open && this._fill());
+        this.menu.connect('open-state-changed', (_m, open) => {
+            this._sure = false;         // about starting a new winter
+            if (open)
+                this._fill();
+        });
         this.refresh();
     }
 
@@ -240,8 +245,11 @@ class SnowDesktopBook extends PanelMenu.Button {
 
     _fillShop() {
         this._grid(this._body, SHELVES.map(name =>
-            this._chip(name, name === this._shelf, () => (this._shelf = name))), SHELVES.length, 5);
-        this[{Presents: '_fillPresents', Village: '_fillVillage', Boat: '_fillBoat', 'Northern lights': '_fillLights'}[this._shelf]]();
+            this._chip(name, name === this._shelf, () => {
+                this._shelf = name;
+                this._sure = false;
+            })), SHELVES.length, 5);
+        this[{Presents: '_fillPresents', Village: '_fillVillage', Wonders: '_fillWonders', Boat: '_fillBoat', 'Northern lights': '_fillLights'}[this._shelf]]();
         if (this._shelf !== 'Presents' && !this._actions.villageVisible())
             this._body.add_child(label('This needs the fjord wallpaper.', DIM));
     }
@@ -296,21 +304,76 @@ class SnowDesktopBook extends PanelMenu.Button {
 
     }
 
+    // One of the big tiles, with the picture on the left
+    _building(name, about, paint, button) {
+        const box = row(`${TILE} padding: 9px; spacing: 10px;`);
+        box.add_child(picture(84, 76, paint));
+        const text = column('spacing: 3px;', {x_expand: true});
+        text.add_child(label(name, 'font-weight: bold;'));
+        text.add_child(label(about, `${DIM} font-size: 11px; width: 150px;`));
+        button.x_align = Clutter.ActorAlign.START;
+        text.add_child(button);
+        box.add_child(text);
+        return box;
+    }
+
     _fillVillage() {
-        this._grid(this._body, UPGRADES.map(({id, name, price, about}) => {
-            const built = this._game.built.has(id);
-            const box = row(`${TILE} padding: 9px; spacing: 10px;`);
-            box.add_child(picture(84, 76, (cr, w, h) => drawUpgrade(cr, id, w, h), false));
-            const text = column('spacing: 3px;', {x_expand: true});
-            text.add_child(label(name, 'font-weight: bold;'));
-            text.add_child(label(about, `${DIM} font-size: 11px; width: 150px;`));
-            const button = built ? label('✓ Built', 'color: #ffd66e; font-weight: bold;')
-                : this._price(price, () => this._actions.build(id));
-            button.x_align = Clutter.ActorAlign.START;
-            text.add_child(button);
-            box.add_child(text);
-            return box;
+        const game = this._game;
+        this._grid(this._body, UPGRADES.map(({id, name, about}) => {
+            const level = game.level(id), price = game.nextPrice(id);
+            const button = price === null ? label('✓ Level 3', 'color: #ffd66e; font-weight: bold;')
+                : this._price(price, () => this._actions.build(id), level ? `Level ${level + 1}:  ${price} ★` : undefined);
+            return this._building(level > 1 ? `${name}  ${'I'.repeat(level)}` : name, about(level || 1),
+                (cr, w, h) => drawUpgrade(cr, id, w, h, level || 1), button);
         }), 2);
+    }
+
+    // What's written on a wonder that is there already, and its button
+    _wonderNow(id) {
+        const game = this._game, {fed} = game.serpent;
+        const there = label('✓ Yours', 'color: #ffd66e; font-weight: bold;');
+        switch (id) {
+        case 'workshop': {
+            const rests = game.bellRests;
+            return ['The elves give away a present now and then', rests
+                ? label(`The bell rests for ${rests} min`, `${DIM} font-size: 12px;`) : this._price(0, () => this._actions.ring(), 'Call Santa')];
+        }
+        case 'mailship':
+            return [`On its next visit it pays ${game.hold} ★ for the angler's catch`, there];
+        case 'serpent':
+            return [game.hatched ? `Has eaten ${fed} fish. It brings presents, sooner if you feed it`
+                : `Drop fish on it: ${fed} of ${game.eggNeeds}. They are in presents and in the shop`, there];
+        }
+        return [null, there];
+    }
+
+    _fillWonders() {
+        const game = this._game;
+        this._grid(this._body, WONDERS.map(({id, name, price, about}) => {
+            const [now, button] = game.built.has(id) ? this._wonderNow(id) : [null, this._price(price, () => this._actions.build(id))];
+            const serpent = id === 'serpent' && game.hatched;
+            return this._building(serpent ? 'Sea serpent' : name, now ?? about,
+                (cr, w, h) => drawWonder(cr, id === 'serpent' && !serpent ? 'egg' : id, w, h), button);
+        }), 2);
+
+        const {winters, winterBonus: share, canStartWinter: can} = game;
+        const box = row(`${TILE} padding: 11px 14px; spacing: 12px;`);
+        const text = column('spacing: 2px;', {x_expand: true});
+        text.add_child(label(winters ? `A new winter  (${winters} so far: +${share * 100 * winters}% ★)` : 'A new winter', 'font-weight: bold;'));
+        text.add_child(label(!can ? `Once you own all of the village and all six wonders, you can start over: ${share * 100}% more stars for good, and a golden star on the highest summit.`
+            : this._sure ? 'Really? The village and four of the wonders will be gone.'
+                : `The village starts over. You keep your stars, your collection, the golden cat and the sea serpent, and earn ${share * 100}% more for good.`, `${DIM} font-size: 12px; width: 400px;`));
+        box.add_child(text);
+        if (can) {
+            const button = this._price(0, () => {
+                if (this._sure)
+                    this._actions.startWinter();
+                this._sure = !this._sure;
+            }, this._sure ? 'Yes, start' : 'Start');
+            button.y_align = CENTER;
+            box.add_child(button);
+        }
+        this._body.add_child(box);
     }
 
     // ---- Trees ----

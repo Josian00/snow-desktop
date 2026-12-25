@@ -80,19 +80,37 @@ Your progress stays in `~/.local/state/snow-desktop.json`. Delete that file too 
 
 Click the golden star in the top bar for the collection, the shop, your trees, selling and the goals.
 You earn stars with hits, snowmen, feeding the cat, wishes, achievements and full pages of the book.
-They buy presents, buildings for the village, a castle, boats, tree styles and other colours for the northern lights.
+They buy presents, buildings for the village, boats, tree styles and other colours for the northern lights.
 
-Most buildings also earn stars by themselves:
+Most buildings also earn stars by themselves. Each has three levels: the second costs 3 times as much as the building,
+the third 10 times. They look grander every time.
 
-| | |
-|---|---|
-| Skating rink | 1 ★ from every skater who comes |
-| Mountain train | 3 to 8 ★ each time it leaves |
-| Viking ship | 2 to 5 ★ for every trip across the fjord, and now and then a treasure |
-| Castle | 5 to 10 ★ in gold from every flight of its dragon |
-| Fireworks | Nothing, but Santa sees them and comes 10% more often |
-| Lighthouse | 1 ★ every minute, also while the computer is off (for up to 3 hours) |
-| Stave church | 10% on top of everything you earn |
+| | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|
+| Skating rink, for every skater who comes | 1 ★ | 2 ★ | 4 ★ |
+| Mountain train, each time it leaves | 3 to 8 ★ | 6 to 16 ★ | 12 to 32 ★ |
+| Viking ship, for every trip (or it finds a treasure) | 2 to 5 ★ | 4 to 10 ★ | 8 to 20 ★ |
+| Castle, for every flight of the dragon | 5 to 10 ★ | 10 to 20 ★ | 20 to 40 ★ |
+| Lighthouse, every minute, also while the computer is off (for up to 3 hours) | 1 ★ | 2 ★ | 4 ★ |
+| Stave church, on top of everything you earn | 10% | 20% | 35% |
+| Fireworks, how much more often Santa comes | 10% | 20% | 30% |
+
+### Wonders
+
+Six big things to save for:
+
+| | | |
+|---|---|---|
+| Cable car | 1,500 ★ | 3 to 5 ★ for every ride. The skiers race down the mountain, and you can hit them with snowballs. |
+| Santa's workshop | 2,500 ★ | The elves give away a present now and then. Ring the bell to call Santa, once an hour. |
+| Observatory | 3,500 ★ | Brings shooting stars. Click one before it's gone for 10 to 30 ★. |
+| Mail ship | 5,000 ★ | Buys everything the angler has caught since its last visit. Rare catches and better boats pay more. |
+| Mysterious egg | 8,000 ★ | Drop ten fish on it and see. |
+| Golden cat | 15,000 ★ | Completely useless. |
+
+Once you own the whole village and all six, you can start **a new winter**: the village starts over, but you keep your
+stars, your collection, the golden cat and what came out of the egg. You earn 25% more for good, and a golden star
+appears above the highest summit.
 
 The number next to the stars is how many fish the cat has had.
 

@@ -8,13 +8,13 @@ import {Santa} from './christmas.js';
 import {Deco} from './deco.js';
 import {Flurry, SHADES} from './flakes.js';
 import {Fisher} from './fisher.js';
-import {EAGER} from './game.js';
 import {Loot} from './loot.js';
 import {Notes} from './notes.js';
 import {Trees} from './trees.js';
 import {Village} from './village.js';
 import {Visitors} from './visitors.js';
 import {wrapUp} from './wardrobe.js';
+import {Wonders} from './wonders.js';
 
 // ---- Things you may want to tweak ----
 const FLAKES_PER_MEGAPIXEL = 75;
@@ -74,9 +74,14 @@ export class Scene {
 
         this._createGround(saved);
         this._backFlakes = this._layer();
-        this.village = new Village(this._layer(), area.monitor, textures,
-            (x, y, scale, what = 'smoke', light = 1) => this._puff(what, x, y, scale, light),
-            (x, y) => this._spray(x, y, 50, 420, 15, this._tex.lights), tell);
+        const smoke = (x, y, scale, what = 'smoke', light = 1) => this._puff(what, x, y, scale, light);
+        const sparkle = (x, y) => this._spray(x, y, 50, 420, 15, this._tex.lights);
+        this.village = new Village(this._layer(), area.monitor, textures, smoke, sparkle, tell);
+        this.wonders = new Wonders(this.village, textures, game, this, {
+            smoke, sparkle, tell, say: (...args) => this._notes.say(...args),
+            splash: (x, y, count) => this._spray(x, y, count, 190, 5),
+            give: (kind, x, y) => this.loot.add(kind, x, y, rand(-70, 70), -300),
+        });
         const mountains = this._layer();
         this.fisher = new Fisher(this._layer(), area.monitor, textures,
             (x, y, count) => this._spray(x, y, count, 190, 5), game, tell);
@@ -116,6 +121,7 @@ export class Scene {
             trees: this._trees,
             summits: () => this.fisher.summits(),
             fisher: this.fisher,
+            wonders: this.wonders,
             confetti: (x, y) => this._spray(x, y, 34, 420, 15, this._tex.lights),
             puff: (...args) => this._puff(...args),
             found: () => game.found,
@@ -145,8 +151,9 @@ export class Scene {
 
     // Shows what has been bought and won; new buildings with some glitter.
     refresh(celebrate = true) {
-        this.village.show(this._game.built, celebrate);
-        this._santa.eager = this._game.built.has('fireworks') ? EAGER : 1;
+        this.village.show(id => this._game.level(id), celebrate);
+        this.wonders.show(celebrate);
+        this._santa.eager = this._game.eager;
         this._trees.dancing = this._game.pages.has('ornaments');
         this.fisher.showRewards();
     }
@@ -191,6 +198,15 @@ export class Scene {
     announce(title, about) {
         this._notes.announce(title, about);
         this.village.celebrate(4);
+    }
+
+    // Somebody has rung the bell. Returns false if Santa is here already.
+    callSanta() {
+        if (!this._santa.call())
+            return false;
+        this.wonders.ding();
+        this.onActivity?.();
+        return true;
     }
 
     // Opens the bubble of whoever has a wish for a while.
@@ -658,6 +674,11 @@ export class Scene {
                 this._smash(b);
                 continue;
             }
+            if (b.thrown && !b.child && this.wonders.hit(b.x, b.y, b.r)) {
+                this._longShot(b);
+                this._smash(b);
+                continue;
+            }
             if (this._collide(b))
                 continue;
 
@@ -1001,7 +1022,7 @@ export class Scene {
         this._stepFlakes(dt);
         const flying = this._santa.step(dt);
         const boating = this.fisher.step(dt);
-        const partying = this.village.step(dt);
+        const partying = [this.village.step(dt), this.wonders.step(dt)].includes(true);
         const visited = this.visitors.step(dt);
         this._stepWish(dt);
         const noted = this._notes.step(dt);
