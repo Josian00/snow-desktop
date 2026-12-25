@@ -45,6 +45,8 @@ Your progress stays in `~/.local/state/snow-desktop.json`. Delete that file too 
 
 ## How to play
 
+![Three snowballs are rolled and stacked, turn into a snowman with a hat and scarf, and a big snowball flies across the fjord](docs/play.webp)
+
 **Snow and snowmen**
 - Press on the snow and drag to roll a ball. Stack three or more, in any order of size, for a snowman.
 - Throw a small ball to knock pieces off. Throw a big one to wreck the whole snowman.
