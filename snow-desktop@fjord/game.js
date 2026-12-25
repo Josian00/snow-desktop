@@ -115,7 +115,7 @@ export const ACHIEVEMENTS = [
     {id: 'eight', name: 'Snow tower', about: 'Build a snowman out of eight balls', stars: 40},
     {id: 'dressed', name: 'Best dressed', about: 'A snowman with hat, scarf, jacket and new arms', stars: 20},
     {id: 'trim', name: 'Fully trimmed', about: 'Hang eight ornaments on one tree', stars: 25},
-    {id: 'peaks', name: 'Seven summits', about: 'Put a hat on every mountain top', stars: 60},
+    {id: 'peaks', name: 'Summit fever', about: 'Put a hat on every mountain top', stars: 60},
     {id: 'presents', name: 'Unwrapped', about: 'Open 25 presents', stars: 25, goal: 25},
     {id: 'legend', name: 'Struck gold', about: 'Open a legendary present', stars: 30},
     {id: 'fed', name: 'Best friends', about: 'Feed the cat ten times', stars: 30, goal: 10},

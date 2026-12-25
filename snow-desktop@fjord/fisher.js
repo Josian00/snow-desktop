@@ -214,7 +214,9 @@ const SUMMITS = [
     {x: 610, y: 575, size: 170, cross: true}, {x: 2200, y: 610, size: 170},
     {x: 2700, y: 700, size: 150}, {x: 1690, y: 800, size: 140},
     {x: 1130, y: 830, size: 120}, {x: 1330, y: 850, size: 110}, {x: 1850, y: 890, size: 80},
+    {x: 119, y: 690, size: 150, edge: true},    // may be hidden by the dock
 ];
+const VISIBLE = 30;     // px from the side of the scene, for those at the edge
 
 export class Fisher {
     // monitor is the monitor's position and size relative to the scene;
@@ -232,14 +234,15 @@ export class Fisher {
         this._k = zoom * SIZE;
         this.hasCross = true;
         // Where Santa's hat can go: over a peak, or on an arm of the summit cross.
-        this._summits = SUMMITS.map(({x, y, size, cross}) => {
+        this._summits = SUMMITS.map(({x, y, size, cross, edge}) => {
             const at = (dx, dy, hat, tilt) => ({
                 x: monitor.x + monitor.width / 2 + (x + dx - PLACE.width / 2) * zoom,
                 y: monitor.y + monitor.height / 2 + (y + dy - PLACE.height / 2) * zoom,
                 size: hat * zoom, tilt,
             });
-            return {peak: at(-size * 0.03, size * 0.2, size, -4), arm: cross && at(11, -28, 66, 16)};
-        });
+            const peak = at(-size * 0.03, size * 0.2, size, -4);
+            return {peak, arm: cross && at(11, -28, 66, 16), hidden: edge && peak.x < VISIBLE};
+        }).filter(s => !s.hidden);
         this.x = monitor.x + monitor.width / 2 + (PLACE.x - PLACE.width / 2) * zoom;
         this.y = monitor.y + monitor.height / 2 + (PLACE.y - PLACE.height / 2) * zoom;
 
