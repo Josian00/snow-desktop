@@ -7,6 +7,7 @@ import {Scene} from 'game/scene.js';
 import {createTextures} from 'game/textures.js';
 import {presentOf} from 'game/wardrobe.js';
 
+import * as camera from './camera.js';
 import Clutter, {animate, deliver, render, stage} from './gnome/clutter.js';
 import {text as sceneText, wording} from './gnome/st.js';
 import * as saves from './saves.js';
@@ -44,7 +45,7 @@ wording.set('at the right end of the top bar', 'at the top right');
 wording.set('On the desktop: drag', 'In the snow: drag');
 if (touchScreen) {
     wording.set('Click ', 'Tap ');
-    wording.set('scroll over it to', 'pinch it to');
+    wording.set('scroll over it to', 'hold it and pull with a second finger to');
     wording.set('right-click it to', 'press and hold it to');
 }
 
@@ -67,7 +68,7 @@ if (saves.isLink(location.hash)) {
 const saved = await saves.open();
 let game, textures;
 let scene = null, zoom = 1, sharpest = phone ? SHARPNESS_ON_PHONES : SHARPNESS;
-let edge = 0;               // of the canvas, in its pixels
+let edge = 0;               // height of the plain snow at the bottom
 let upright = false;        // a phone that has to be turned first
 let offered = false;        // to hide the bars of the browser
 let welcome = !Object.hasOwn(saved, SCENE);
@@ -132,9 +133,9 @@ function build() {
     const sharp = Math.min(sharpest, devicePixelRatio || 1);
     canvas.width = Math.round(w * sharp);
     canvas.height = Math.round(h * sharp);
-    stage.scale = canvas.width / width;
     const top = touchScreen ? height - Math.round(EDGE / zoom) : height;     // of that plain snow
-    edge = Math.round((height - top) * stage.scale);
+    edge = height - top;
+    camera.setUp(width, height, edge, zoom, canvas.width / width);
     // Wide screens cut off some of the landscape. Rather more of the sky, so that the lake shows above the snow.
     const lift = touchScreen ? Math.max(0, Math.min(EDGE + 14, (w * PICTURE - h) / 2)) : 0;
     root.style.setProperty('--lift', `${lift}px`);
@@ -157,12 +158,15 @@ function build() {
 
 // Carries the bottom of the scene on to the edge of the screen.
 function drawEdge() {
-    const {width, height} = canvas, y = height - edge;
+    const {width, height} = canvas, {scale, y: above} = stage.view;
+    const y = Math.round((scene.h - above) * scale), tall = edge * scale;
+    if (y >= height)
+        return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(canvas, 0, y - 2, width, 1, 0, y - 1, width, edge + 1);
+    ctx.drawImage(canvas, 0, y - 2, width, 1, 0, y - 1, width, tall + 1);
     ctx.fillStyle = 'rgba(12, 20, 32, 0.12)';
     for (let i = 1; i < 5; i++)
-        ctx.fillRect(0, y + edge * i / 5, width, edge);
+        ctx.fillRect(0, y + tall * i / 5, width, tall);
 }
 
 // ---- As much room as possible on phones ----
@@ -310,9 +314,9 @@ game.onChange = () => {
 
 // ---- The mouse, and fingers in touch.js ----
 
-listen(canvas, () => ({scene, zoom}));
+listen(canvas, () => ({scene, zoom: zoom * camera.camera.k}));
 const mouse = handler => e => e.pointerType === 'mouse' && handler(e);
-const point = e => ({x: e.clientX / zoom, y: e.clientY / zoom});
+const point = e => camera.toScene(e.clientX, e.clientY);
 // Counted from 1 here; Ctrl and a click is a right click on a Mac.
 const button = e => e.button === 0 && e.ctrlKey ? 3 : e.button + 1;
 
@@ -540,6 +544,7 @@ function frame(now) {
             scene.step(dt / parts);
         game.step(dt, [scene]);
         animate(dt);
+        camera.step(dt);
         shine(aurora(now / 1000));
         render(ctx);
         if (edge)

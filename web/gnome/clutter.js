@@ -6,7 +6,8 @@ const tweens = new Set();
 
 export const stage = {
     root: null,             // the actor everything is in
-    scale: 1,               // device pixels for each unit of the scene
+    scale: 1,               // how finely things are painted: pixels for each unit of the scene
+    view: {scale: 1, x: 0, y: 0},   // what's on the canvas: pixels for each unit, and the corner
     pointer: [0, 0],
     grabbed: null,          // gets all events while something is dragged
 };
@@ -202,6 +203,14 @@ class ActorBox {
     }
 }
 
+// Nothing of it can be seen (only asked while looking at a part of the scene)
+function outside({canvas}, {width: w, height: h}, [a, b, c, d, e, f]) {
+    if (!w || !h)
+        return false;
+    const x = [e, e + a * w, e + c * h, e + a * w + c * h], y = [f, f + b * w, f + d * h, f + b * w + d * h];
+    return Math.max(...x) < 0 || Math.max(...y) < 0 || Math.min(...x) > canvas.width || Math.min(...y) > canvas.height;
+}
+
 function paint(ctx, actor, parent, alpha) {
     alpha *= Math.min(1, Math.max(0, actor.opacity / 255));
     if (!actor.visible || alpha < 0.003)
@@ -210,16 +219,17 @@ function paint(ctx, actor, parent, alpha) {
     const m = actor.$place(parent);
     ctx.setTransform(...m);
     ctx.globalAlpha = alpha;
-    actor.$draw(ctx);
+    if (!(stage.view.x || stage.view.y) || !outside(ctx, actor, m))
+        actor.$draw(ctx);
     for (const child of actor.$children)
         paint(ctx, child, m, alpha);
 }
 
 export function render(ctx) {
-    const {width, height} = ctx.canvas, s = stage.scale;
+    const {width, height} = ctx.canvas, {scale: s, x, y} = stage.view;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    paint(ctx, stage.root, [s, 0, 0, s, 0, 0], 1);
+    paint(ctx, stage.root, [s, 0, 0, s, -x * s, -y * s], 1);
 }
 
 export function animate(dt) {

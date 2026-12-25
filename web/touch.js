@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Fingers instead of a mouse. A tap is a click and dragging drags, but only
 // once the finger has moved a little, so that holding still can be a right
-// click. Two fingers on a tree change its size.
+// click. Two fingers look closer, or change the size of a tree that one of
+// them was already holding.
+import {camera, glideTo, hold, settle, toScene} from './camera.js';
 import {deliver} from './gnome/clutter.js';
 
 // ---- Things you may want to tweak ---- (sizes in CSS pixels)
@@ -10,6 +12,8 @@ const HOLD_SHOWN = 300, HOLD = 1000;    // ms until the ring appears, and until 
 const REACH = 22;                       // how far beside something small a finger may land
 const REACH_ON_TREE = 14, REACH_ON_BALL = 6;
 const LIFT = 30;                        // dragged things show above the finger
+const STEADY = 250;                     // ms a finger has to be on a tree before the second one resizes it
+const DOUBLE = 350, CLOSER = 2.2;       // ms between two taps, and how much closer they go
 const PINCH = 0.09;                     // change in distance that counts as a notch of the wheel
 // --------------------------------------
 
@@ -48,7 +52,9 @@ export function aim(scene, x, y, zoom) {
 export function listen(canvas, view) {
     const fingers = new Map();      // where they are
     let finger = null;              // the one that plays
-    let pinch = null;
+    let pinch = null;               // of a tree
+    let spread = null;              // of the view
+    let lastTap = null;
 
     const middle = () => {
         const [a, b] = [...fingers.values()];
@@ -64,8 +70,9 @@ export function listen(canvas, view) {
 
     function press() {
         stopHolding();
-        finger.pressed = true;
-        deliver('button-press-event', {...finger.aim, button: 1});
+        // Nothing there: look around instead
+        finger.pressed = deliver('button-press-event', {...finger.aim, button: 1});
+        finger.looks = !finger.pressed;
         finger.lifts = !!view().scene._heldItem;
     }
 
@@ -94,15 +101,30 @@ export function listen(canvas, view) {
         }, HOLD - HOLD_SHOWN);
     }
 
+    // Two fingers: a tree that's already held, otherwise the view
     function startPinch() {
-        const {scene, zoom} = view(), {x, y, apart} = middle();
-        const tree = (finger && scene._heldTree) || (finger?.pressed ? null : treeAt(scene, x / zoom, y / zoom) ??
-            [...fingers.values()].map(f => treeAt(scene, f.x / zoom, f.y / zoom)).find(t => t));
-        if (!tree)
-            return;
+        const {scene} = view(), {x, y, apart} = middle();
+        if (finger?.pressed && !scene._heldTree)
+            return;             // busy with something else
+        const steady = finger && performance.now() - finger.since > STEADY && !itemAt(scene, finger.aim.x, finger.aim.y) &&
+            !ballAt(scene, finger.aim.x, finger.aim.y) && treeAt(scene, finger.aim.x, finger.aim.y);
+        const tree = finger?.pressed ? scene._heldTree : steady;
         if (finger)
             letGo(fingers.get(finger.id));
-        pinch = {tree, apart, scene};
+        if (tree)
+            pinch = {tree, apart, scene};
+        else
+            spread = {point: toScene(x, y), apart, k: camera.k};
+    }
+
+    function doubleTap(at) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.now < DOUBLE && Math.hypot(at.x - lastTap.x, at.y - lastTap.y) < 40) {
+            lastTap = null;
+            glideTo(camera.k > 1.1 ? 1 : CLOSER, at.x, at.y);
+        } else {
+            lastTap = {now, ...at};
+        }
     }
 
     // No menus, no magnifier, and no going back when a finger starts at the edge.
@@ -111,14 +133,17 @@ export function listen(canvas, view) {
     canvas.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' || !view().scene)
             return;
-        const {scene, zoom} = view(), at = {x: e.clientX, y: e.clientY};
+        const {scene, zoom} = view(), at = {x: e.clientX, y: e.clientY}, {x, y} = toScene(at.x, at.y);
         canvas.setPointerCapture(e.pointerId);
         fingers.set(e.pointerId, at);
         if (fingers.size === 2)
             startPinch();
         if (fingers.size > 1)
             return;
-        finger = {id: e.pointerId, ...at, aim: aim(scene, at.x / zoom, Math.min(scene.h - 1, at.y / zoom), zoom), pressed: false, lifts: false};
+        finger = {
+            id: e.pointerId, ...at, since: performance.now(), aim: aim(scene, x, Math.min(scene.h - 1, y), zoom),
+            point: {x, y}, pressed: false, looks: false, lifts: false,
+        };
         if (finger.aim.removable)
             finger.timer = setTimeout(showRing, HOLD_SHOWN);
     });
@@ -134,24 +159,40 @@ export function listen(canvas, view) {
                 pinch.scene.scaleTree(pinch.tree, notches);
                 pinch.apart = apart;
             }
+        } else if (spread) {
+            const {x, y, apart} = middle();
+            hold(spread.point, x, y, spread.k * apart / spread.apart);
         } else if (finger?.id === e.pointerId) {
-            if (!finger.pressed && Math.hypot(at.x - finger.x, at.y - finger.y) > SLOP)
+            if (!finger.pressed && !finger.looks && Math.hypot(at.x - finger.x, at.y - finger.y) > SLOP)
                 press();
             if (finger.pressed)
                 deliver('motion-event', place(at));
+            else if (finger.looks)
+                hold(finger.point, at.x, at.y);
         }
     });
 
     const up = tap => e => {
         if (!fingers.delete(e.pointerId))
             return;
-        if (fingers.size < 2)
+        if (fingers.size < 2) {
             pinch = null;
+            if (spread) {
+                spread = null;
+                if (camera.k < 1.1)
+                    glideTo(1, e.clientX, e.clientY);
+                settle();
+            }
+        }
         if (finger?.id !== e.pointerId)
             return;
-        if (tap && !finger.pressed)
+        const at = {x: e.clientX || finger.x, y: e.clientY || finger.y};
+        if (tap && !finger.pressed && !finger.looks) {
             press();
-        letGo({x: e.clientX || finger.x, y: e.clientY || finger.y});
+            if (finger.looks)
+                doubleTap(at);
+        }
+        letGo(at);
     };
     canvas.addEventListener('pointerup', up(true));
     canvas.addEventListener('pointercancel', up(false));

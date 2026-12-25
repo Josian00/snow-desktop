@@ -19,7 +19,9 @@ Turn a phone sideways, because the fjord is wide. Fingers work like this:
 |---|---|
 | Drag | Roll snowballs, throw them, move trees and everything else |
 | Tap | Open presents |
-| Pinch a tree | Change its size |
+| Pinch, or tap an empty spot twice | Look closer, or back at the whole fjord |
+| Drag an empty spot, or two fingers anywhere | Look around while you're closer |
+| Hold a tree and pull with a second finger | Change its size |
 | Press and hold until the ring is full | Remove a tree, smash a snowball or sell something |
 
 On Android the game switches to full screen with the first tap. iPhones don't allow that for web pages, so there it asks for a swipe
@@ -66,6 +68,7 @@ There's also an extension that shows it [on every new tab](../newtab/README.md).
 | `../snow-desktop@fjord/*.js` | The game itself, shared with the extension and unchanged |
 | `gnome/` | Small stand-ins for the parts of GNOME it uses, drawn on a canvas. The book becomes HTML. |
 | `main.js` | Starts it and passes on the mouse, like `extension.js` does in GNOME |
+| `camera.js` | Looking closer |
 | `touch.js` | Turns fingers into what the game knows from the mouse |
 | `sw.js`, `manifest.webmanifest` | For the home screen, and for playing without the internet |
 | `saves.js` | Keeps the game in the browser, in files and in links |
