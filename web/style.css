@@ -25,6 +25,7 @@ html, body {
 
 button {
     font: inherit;
+    touch-action: manipulation;
     color: inherit;
     border: 0;
     margin: 0;
@@ -38,8 +39,8 @@ button:focus-visible { outline: 2px solid #ffd66e; outline-offset: 2px; }
 /* The star with the book, and the help */
 #bar {
     position: fixed;
-    top: 12px;
-    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
     display: flex;
     gap: 8px;
 }
@@ -71,7 +72,8 @@ button:focus-visible { outline: 2px solid #ffd66e; outline-offset: 2px; }
 .menu, .menu .scroll { scrollbar-width: thin; scrollbar-color: #33485c transparent; }
 
 dialog {
-    max-width: 480px;
+    max-width: min(480px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
     padding: 22px 26px;
     border: 1px solid #26394b;
     border-radius: 18px;
@@ -90,6 +92,89 @@ dialog h2 { margin: 18px 0 8px; font-size: 14px; }
 dialog p { margin: 10px 0; }
 #message { color: #ffd66e; }
 #message:empty { display: none; }
+
+dialog label { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px; }
+dialog input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #ffd66e; }
+
+/* ---- Touch screens: main.js sets these classes on <html> ---- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+#scene { -webkit-touch-callout: none; }
+html:not(.touch) .finger, .touch .mouse { display: none; }
+.touch dialog { font-size: 16px; }
+.touch dialog button { padding: 11px 18px; }
+.touch #bar > button { min-width: 46px; height: 46px; }
+.touch .menu { top: 68px; max-height: calc(100dvh - 80px); }
+.touch .menu > * { zoom: var(--book, 1); }
+.touch .menu, .touch .menu .scroll { touch-action: pan-y; overscroll-behavior: contain; }
+.touch .menu button { min-height: 28px; }
+
+.phone dialog { max-width: min(600px, calc(100vw - 24px)); padding: 14px 22px; font-size: 15px; }
+.phone dialog li { margin: 4px 0; }
+.phone dialog form { margin-top: 8px; }
+
+/* On phones the book fills the screen and scrolls as a whole. */
+.phone .menu {
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+}
+.phone .menu > * > * { width: auto !important; }
+.phone .menu > * > * > :first-child { padding-right: 44px; }
+.phone .menu .scroll { height: auto !important; overflow: visible; }
+#close {
+    position: fixed;
+    top: 17px;
+    right: calc(14px + env(safe-area-inset-right));
+    width: 46px;
+    height: 46px;
+    border-radius: 99px;
+    background: #26394b;
+    font-size: 18px;
+}
+
+#hold {
+    position: fixed;
+    width: 96px;
+    height: 96px;
+    margin: -48px;
+    pointer-events: none;
+    fill: none;
+    stroke: rgba(12, 22, 32, 0.6);
+    stroke-width: 7;
+    transform: rotate(-90deg);
+}
+#hold circle + circle {
+    stroke: #ffd66e;
+    stroke-width: 4;
+    stroke-dasharray: 1;
+    animation: hold var(--time) linear both;
+}
+@keyframes hold { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+#turn { display: none; }
+.upright #turn {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    padding: 30px;
+    text-align: center;
+    font-size: 16px;
+    background: rgba(10, 18, 27, 0.82);
+}
+#turn p { margin: 8px 0; }
+#turn b { font-size: 20px; color: #ffd66e; }
+#turn svg { animation: turn 3s ease-in-out infinite; fill: none; stroke: #ffd66e; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes turn {
+    0%, 25% { transform: none; }
+    55%, 90% { transform: rotate(-90deg); }
+    100% { transform: rotate(-90deg); opacity: 0; }
+}
 
 #broken, noscript {
     position: fixed;

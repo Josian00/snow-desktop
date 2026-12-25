@@ -30,6 +30,7 @@ def resolve(text, folder):
 
 
 page = re.sub(r'<!-- The game itself.*?-->\n|<script type="importmap">.*?</script>\n', '', page, flags=re.S)
+page = re.sub(r'<link rel="(manifest|apple-touch-icon)".*?>\n', '', page)
 page = re.sub(r' onerror="[^"]*"', '', page)
 
 for browser in ('firefox', 'chrome'):
@@ -37,6 +38,8 @@ for browser in ('firefox', 'chrome'):
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(dist / 'web', out)
     shutil.copytree(here / 'icons', out / 'icons')
+    for unused in ['sw.js', 'manifest.webmanifest', *out.glob('art/*.png')]:     # only for a website
+        (out / unused).unlink()
     (out / 'index.html').write_text(page)
     for file in out.rglob('*.js'):
         file.write_text(resolve(file.read_text(), file.parent != out))

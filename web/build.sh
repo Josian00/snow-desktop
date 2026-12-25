@@ -6,8 +6,8 @@ cd "$(dirname "$0")"
 out=../dist/web
 rm -rf "$out"
 mkdir -p "$out/game" "$out/art"
-cp -r style.css main.js saves.js gnome "$out"
-cp art/*.webp art/*.svg "$out/art"
+cp -r style.css main.js saves.js touch.js sw.js manifest.webmanifest gnome "$out"
+cp art/*.webp art/*.svg art/*.png "$out/art"
 cp ../LICENSE "$out"
 sed 's|"\.\./snow-desktop@fjord/"|"./game/"|' index.html > "$out/index.html"
 for file in ../snow-desktop@fjord/*.js; do

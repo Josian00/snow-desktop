@@ -1,7 +1,7 @@
 # Snow Desktop in the browser
 
 The same game as the GNOME extension, on a web page. It needs an up-to-date Firefox, Chrome, Edge or Safari,
-and is made for a mouse and a larger screen.
+and works with a mouse or with fingers.
 
 ## Try it
 
@@ -10,6 +10,23 @@ and is made for a mouse and a larger screen.
 ```
 
 Then open <http://localhost:8000/web/>. Opening `index.html` directly doesn't work, because browsers don't load modules from files.
+
+## Phones and tablets
+
+Turn a phone sideways, because the fjord is wide. Fingers work like this:
+
+| | |
+|---|---|
+| Drag | Roll snowballs, throw them, move trees and everything else |
+| Tap | Open presents |
+| Pinch a tree | Change its size |
+| Press and hold until the ring is full | Remove a tree, smash a snowball or sell something |
+
+**Add it to the home screen** to play without the bars of the browser and without the internet. On Android, that's in the settings
+of the game or in the menu of the browser. On an iPhone or iPad, tap Share and then "Add to Home Screen". The app starts with its own
+game there, so copy yours as a link first and open it in the app.
+
+**Save power** in the settings draws 30 instead of 60 pictures a second.
 
 ## Your game
 
@@ -46,8 +63,10 @@ There's also an extension that shows it [on every new tab](../newtab/README.md).
 | `../snow-desktop@fjord/*.js` | The game itself, shared with the extension and unchanged |
 | `gnome/` | Small stand-ins for the parts of GNOME it uses, drawn on a canvas. The book becomes HTML. |
 | `main.js` | Starts it and passes on the mouse, like `extension.js` does in GNOME |
+| `touch.js` | Turns fingers into what the game knows from the mouse |
+| `sw.js`, `manifest.webmanifest` | For the home screen, and for playing without the internet |
 | `saves.js` | Keeps the game in the browser, in files and in links |
-| `art/` | Smaller copies of the pictures, made by `make-art.py` |
+| `art/` | Smaller copies of the pictures, made by `make-art.py`. The `app-*.png` icons come from `icon.svg`. |
 
 `index.html` has an import map that sends `gi://Clutter` and the like to the stand-ins. If the game starts to use another
 function of GNOME, add it there.

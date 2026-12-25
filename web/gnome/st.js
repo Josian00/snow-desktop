@@ -13,6 +13,9 @@ const {VERTICAL} = Clutter.Orientation;
 // Words that only fit a desktop: [what the game says, what to say here]
 export const wording = new Map();
 
+// Makes text in the scene larger where the whole scene is small.
+export const text = {scale: 1};
+
 // 'color: red; padding: 1px' as an object
 const parse = style => Object.fromEntries((style ?? '').split(';').filter(s => s.includes(':'))
     .map(s => [s.slice(0, s.indexOf(':')).trim(), s.slice(s.indexOf(':') + 1).trim()]));
@@ -116,14 +119,14 @@ class Widget extends Clutter.Actor {
     // Its style in numbers
     get look() {
         if (!this.$look) {
-            const css = parse(this.$style);
-            const [v = 0, h = v] = (css.padding ?? '0').split(' ').map(parseFloat);
+            const css = parse(this.$style), k = text.scale, size = parseFloat(css['font-size'] ?? 14) * k;
+            const [v = 0, h = v] = (css.padding ?? '0').split(' ').map(p => parseFloat(p) * k);
             const border = css.border?.match(/^([\d.]+)px solid (.+)$/);
             this.$look = {
                 v, h, line: border ? parseFloat(border[1]) : 0, lineColour: border?.[2],
-                back: css['background-color'], radius: parseFloat(css['border-radius'] ?? 0),
-                colour: css.color ?? 'white', size: parseFloat(css['font-size'] ?? 14),
-                font: `${css['font-weight'] ?? 'normal'} ${css['font-size'] ?? '14px'} ${FONT}`,
+                back: css['background-color'], radius: parseFloat(css['border-radius'] ?? 0) * k,
+                colour: css.color ?? 'white', size,
+                font: `${css['font-weight'] ?? 'normal'} ${size}px ${FONT}`,
             };
         }
         return this.$look;

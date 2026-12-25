@@ -8,26 +8,43 @@ import {createTextures} from 'game/textures.js';
 import {presentOf} from 'game/wardrobe.js';
 
 import Clutter, {animate, deliver, render, stage} from './gnome/clutter.js';
-import {wording} from './gnome/st.js';
+import {text as sceneText, wording} from './gnome/st.js';
 import * as saves from './saves.js';
+import {listen} from './touch.js';
 
 // ---- Things you may want to tweak ----
 const TALLEST = 1080, LOWEST = 860;     // height of the scene, in its own units
 const NARROWEST = 1200;
+const LOWEST_ON_PHONES = 760;           // the lower, the larger everything in it
+const READABLE = 13 / 15;               // on touch screens: size of speech bubbles, compared to the desktop
+const SHARPNESS_ON_PHONES = 1.5;
 const SHARPNESS = 2;                    // at most this many pixels per CSS pixel
 const BLURRIEST = 0.7;                   // how far that may go down on slow computers
 const SHORTEST_FRAME = 12;              // ms; fast screens needn't cost more power
+const CALM_FRAME = 28;                  // the same when saving power, for 30 a second
 const DRIFT = 90;                       // seconds between colours of the ever changing northern lights
 const SAVE_PAUSE = 20;                  // seconds between saves while playing
 // --------------------------------------
 
 const SCENE = 'monitor-0', COLUMN = 6;    // the same format as the desktop version
+const CALM = 'snow-desktop-calm';       // whether to save power; only for this device
+
+const touchScreen = matchMedia('(pointer: coarse)').matches;
+const phone = touchScreen && Math.min(screen.width, screen.height) < 600;
+const root = document.documentElement;
+root.classList.toggle('touch', touchScreen);
+root.classList.toggle('phone', phone);
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene'), ctx = canvas.getContext('2d');
 
 wording.set('at the right end of the top bar', 'at the top right');
 wording.set('On the desktop: drag', 'In the snow: drag');
+if (touchScreen) {
+    wording.set('Click ', 'Tap ');
+    wording.set('scroll over it to', 'pinch it to');
+    wording.set('right-click it to', 'press and hold it to');
+}
 
 // ---- Saving ----
 
@@ -47,7 +64,9 @@ if (saves.isLink(location.hash)) {
 
 const saved = await saves.open();
 let game, textures;
-let scene = null, zoom = 1, sharpest = SHARPNESS;
+let scene = null, zoom = 1, sharpest = phone ? SHARPNESS_ON_PHONES : SHARPNESS;
+let upright = false;        // a phone that has to be turned first
+let welcome = !Object.hasOwn(saved, SCENE);
 let leaving = false;        // the page is about to be loaded again
 let touched = false;        // somebody plays in this tab
 let progressed = false;     // or something was earned without doing anything
@@ -97,8 +116,14 @@ function build() {
     const {innerWidth: w, innerHeight: h} = window;
     if (w < 50 || h < 50)
         return;
-    zoom = h / Math.min(TALLEST, Math.max(LOWEST, h / 0.8));
+    upright = phone && h > w;
+    root.classList.toggle('upright', upright);
+    if (upright)
+        return;
+    zoom = h / Math.min(TALLEST, Math.max(phone ? LOWEST_ON_PHONES : LOWEST, h / 0.8));
     zoom = Math.min(zoom, w / NARROWEST);
+    if (touchScreen)
+        sceneText.scale = Math.max(1, READABLE / zoom);
     const width = Math.round(w / zoom), height = Math.round(h / zoom);
     const sharp = Math.min(sharpest, devicePixelRatio || 1);
     canvas.width = Math.round(w * sharp);
@@ -114,6 +139,9 @@ function build() {
     stage.root = new Clutter.Actor({width, height});
     const area = {x: 0, y: 0, width, height, monitor: {x: 0, y: 0, width, height}};
     scene = new Scene(stage.root, area, textures, stretch(saved[SCENE], width), game);
+    if (welcome)
+        $('howto').showModal();
+    welcome = false;
 }
 
 // ---- The northern lights, in the colour chosen in the shop ----
@@ -181,7 +209,14 @@ const book = new Book(game, {
     villageVisible: () => true,
 });
 book.element().setAttribute('aria-label', 'Your collection, the shop and your goals');
-$('bar').append(book.element(), book.menu.element());
+$('bar').append(book.element());
+document.body.insertBefore(book.menu.element(), $('close'));
+book.menu.connect('open-state-changed', (_menu, open) => {
+    $('close').hidden = !(open && phone);
+    // As large as fits, for fingers
+    root.style.setProperty('--book', Math.max(0.8, Math.min(1.25, (book.menu.element().clientWidth || innerWidth) / 600)));
+});
+$('close').onclick = () => book.menu.close();
 
 let shown = '';
 game.onChange = () => {
@@ -194,23 +229,25 @@ game.onChange = () => {
     progressed = true;
 };
 
-// ---- The mouse ----
+// ---- The mouse, and fingers in touch.js ----
 
+listen(canvas, () => ({scene, zoom}));
+const mouse = handler => e => e.pointerType === 'mouse' && handler(e);
 const point = e => ({x: e.clientX / zoom, y: e.clientY / zoom});
 // Counted from 1 here; Ctrl and a click is a right click on a Mac.
 const button = e => e.button === 0 && e.ctrlKey ? 3 : e.button + 1;
 
-canvas.addEventListener('pointerdown', e => {
-    book.menu.close();
+canvas.addEventListener('pointerdown', () => book.menu.close());
+canvas.addEventListener('pointerdown', mouse(e => {
     canvas.setPointerCapture(e.pointerId);
     deliver('button-press-event', {...point(e), button: button(e)});
-});
-canvas.addEventListener('pointermove', e => deliver('motion-event', point(e)));
-canvas.addEventListener('pointerup', e => deliver('button-release-event', {...point(e), button: button(e)}));
-canvas.addEventListener('pointercancel', () => {
+}));
+canvas.addEventListener('pointermove', mouse(e => deliver('motion-event', point(e))));
+canvas.addEventListener('pointerup', mouse(e => deliver('button-release-event', {...point(e), button: button(e)})));
+canvas.addEventListener('pointercancel', mouse(() => {
     const [x, y] = stage.pointer;
     deliver('button-release-event', {x, y, button: 1});
-});
+}));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -222,6 +259,7 @@ addEventListener('keydown', e => e.key === 'Escape' && book.menu.close());
 // ---- Help and settings ----
 
 $('help').onclick = () => $('howto').showModal();
+$('fullscreen').hidden = !document.fullscreenEnabled;      // not on iPhones
 $('fullscreen').onclick = () => {
     $('settings').close();
     if (document.fullscreenElement)
@@ -236,10 +274,64 @@ function openSettings() {
     store();
     tell(savedAt ? `Last saved at ${savedAt.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}.`
         : touched ? "This browser doesn't let the game save. Use a file or a link instead." : '');
+    explainApp();
     $('settings').showModal();
     // The extension's own storage isn't cleared anyway.
     if (!saves.inExtension)
         navigator.storage?.persisted?.().then(safe => ($('protect').hidden = safe), () => {});
+}
+
+let calm = false;
+try {
+    calm = localStorage.getItem(CALM) === '1';
+} catch {}              // storage can be switched off
+$('calm').checked = calm;
+$('calm').onchange = () => {
+    calm = $('calm').checked;
+    frames = spent = 0;
+    try {
+        localStorage.setItem(CALM, calm ? '1' : '0');
+    } catch {}
+};
+
+// ---- On the home screen ----
+
+const isApp = () => navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+let offer = null;           // Chrome's own question, for later
+if (touchScreen && !saves.inExtension) {
+    addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        offer = e;
+        explainApp();
+    });
+}
+
+function explainApp() {
+    $('app').hidden = !touchScreen || saves.inExtension || isApp();
+    $('install').hidden = !offer;
+    $('how').textContent = offer ? 'It opens without the bars of the browser and works without the internet.'
+        : 'standalone' in navigator ? 'Tap Share and then "Add to Home Screen". It works without the internet, and Safari ' +
+            "won't clear it after a while. The app starts with a new game, so copy yours as a link first and open it there."
+            : 'Choose "Add to Home screen" or "Install" in the menu of your browser. It also works without the internet.';
+}
+$('install').onclick = () => {
+    offer?.prompt();
+    offer = null;
+    $('settings').close();
+};
+
+if (!saves.inExtension && isSecureContext && navigator.serviceWorker) {
+    navigator.serviceWorker.register('sw.js').then(async () => {
+        const cache = await caches.open('snow-desktop');
+        const pictures = STYLES.aurora.filter(a => !['green', 'drift'].includes(a.id)).map(a => `art/aurora-${a.id}.webp`);
+        const used = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin));
+        for (const file of new Set([location.pathname, 'manifest.webmanifest', ...pictures, ...used])) {
+            if (!await cache.match(file, {ignoreSearch: true}))
+                await cache.add(file);
+        }
+    }).catch(e => console.info('Snow Desktop: only works with the internet:', e));
+    if (isApp())
+        navigator.storage?.persist?.().catch(() => {});
 }
 
 $('protect').onclick = async () => {
@@ -327,6 +419,7 @@ addEventListener('hashchange', () => saves.isLink(location.hash) && location.rel
 
 // Rather a little less sharp than stuttering: looks at three seconds at a time.
 let frames = 0, spent = 0;
+let sharper = null;         // how it was before: [sharpest, ms per frame, steps since]
 function pace(ms) {
     if (ms > 250) {             // was hidden or just loading
         frames = spent = 0;
@@ -336,9 +429,18 @@ function pace(ms) {
     spent += ms;
     if (spent < 3000)
         return;
-    const slow = spent / frames > 22, now = canvas.width / innerWidth;
+    const average = spent / frames, now = canvas.width / innerWidth;
     frames = spent = 0;
-    if (slow && now > BLURRIEST) {
+    if (calm || average <= 22 || sharper?.[2] === Infinity)
+        return;
+    if (sharper?.[2] >= 2 && average > sharper[1] * 0.9) {
+        // That isn't why, for example because the phone itself saves power.
+        sharpest = sharper[0];
+        sharper[2] = Infinity;
+        build();
+    } else if (now > BLURRIEST) {
+        sharper ??= [sharpest, average, 0];
+        sharper[2]++;
         sharpest = Math.max(BLURRIEST, now * 0.75);
         build();
     }
@@ -347,7 +449,7 @@ function pace(ms) {
 let last = performance.now();
 function frame(now) {
     requestAnimationFrame(frame);
-    if (!scene || now - last < SHORTEST_FRAME)
+    if (!scene || upright || now - last < (calm ? CALM_FRAME : SHORTEST_FRAME))
         return;
     const dt = Math.min(0.1, (now - last) / 1000);
     pace(now - last);
@@ -372,8 +474,6 @@ addEventListener('resize', () => {
     resizing = setTimeout(build, 200);
 });
 
-if (!Object.hasOwn(saved, SCENE))
-    $('howto').showModal();
 requestAnimationFrame(frame);
 
 // For tests

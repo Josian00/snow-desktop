@@ -1,0 +1,17 @@
+{
+    "name": "Snow Desktop",
+    "short_name": "Snow Desktop",
+    "description": "A snowy Norwegian fjord to play with.",
+    "id": "./",
+    "start_url": "./",
+    "scope": "./",
+    "display": "fullscreen",
+    "orientation": "landscape",
+    "background_color": "#0a121b",
+    "theme_color": "#0a121b",
+    "icons": [
+        {"src": "art/app-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "art/app-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "art/app-round-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    ]
+}
