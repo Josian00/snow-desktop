@@ -15,11 +15,13 @@ const STARS = {
     fed: 3, overboard: 2, long: 2, visitor: 5, ball: 1, animal: 2,
 };
 // What the village earns by itself, [at least, at most]
-const INCOME = {skater: [1, 1], train: [3, 8], longship: [2, 5]};
+const INCOME = {skater: [1, 1], train: [3, 8], longship: [2, 5], dragon: [5, 10]};
 const TREASURE = {chance: 0.08, stars: 25};     // sometimes the Viking ship finds one
 const BLESSING = 0.1;               // the church adds this share to everything that's earned
 // Seconds for a star from the lighthouse, how long it goes on while nobody is there, and after how long that's worth a banner
-const LAMP = {every: 60, hours: 10, welcome: 900};
+const LAMP = {every: 60, hours: 3, welcome: 900};
+// Santa's pauses go by this much faster with fireworks. With the time he flies, that makes 10% more visits.
+export const EAGER = 1.12;
 // What a present costs in the shop
 export const PRESENT_PRICES = {common: 10, rare: 30, epic: 80, legendary: 200};
 export const FISH_PRICE = 4;
@@ -31,9 +33,9 @@ export const UPGRADES = [
     {id: 'lighthouse', name: 'Lighthouse', price: 150, about: 'Earns 1 ★ a minute, even while you are away'},
     {id: 'longship', name: 'Viking ship', price: 200, about: `Brings home ${INCOME.longship.join(' to ')} ★ each time, or a treasure`},
     {id: 'church', name: 'Stave church', price: 300, about: `Its blessing adds ${BLESSING * 100}% to all the stars you earn`},
-    {id: 'castle', name: 'Castle', price: 800, about: 'High up on the mountain, with a road, torches and a dragon'},
+    {id: 'castle', name: 'Castle', price: 800, about: `Its dragon brings ${INCOME.dragon.join(' to ')} ★ in gold from every flight`},
     {id: 'train', name: 'Mountain train', price: 400, about: `Sells tickets for ${INCOME.train.join(' to ')} ★ each time it leaves`},
-    {id: 'fireworks', name: 'Fireworks', price: 500, about: 'Every few minutes, and when there is something to celebrate'},
+    {id: 'fireworks', name: 'Fireworks', price: 500, about: 'Santa sees them and comes 10% more often'},
 ];
 // Things to choose from. Without a price they're free, needs: comes with a find.
 export const STYLES = {

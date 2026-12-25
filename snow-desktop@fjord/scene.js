@@ -8,6 +8,7 @@ import {Santa} from './christmas.js';
 import {Deco} from './deco.js';
 import {Flurry, SHADES} from './flakes.js';
 import {Fisher} from './fisher.js';
+import {EAGER} from './game.js';
 import {Loot} from './loot.js';
 import {Notes} from './notes.js';
 import {Trees} from './trees.js';
@@ -145,6 +146,7 @@ export class Scene {
     // Shows what has been bought and won; new buildings with some glitter.
     refresh(celebrate = true) {
         this.village.show(this._game.built, celebrate);
+        this._santa.eager = this._game.built.has('fireworks') ? EAGER : 1;
         this._trees.dancing = this._game.pages.has('ornaments');
         this.fisher.showRewards();
     }

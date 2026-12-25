@@ -274,6 +274,7 @@ export class Santa {
         this._h = height;
         this._tex = textures;
         this._wait = rand(...FIRST_FLYBY);
+        this.eager = 1;             // how fast that goes by
         this._flight = null;
     }
 
@@ -426,7 +427,7 @@ export class Santa {
     step(dt) {
         const f = this._flight;
         if (!f) {
-            this._wait -= dt;
+            this._wait -= dt * this.eager;
             if (this._wait <= 0)
                 this.launch();
             return !!this._flight;

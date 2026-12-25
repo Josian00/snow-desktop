@@ -661,6 +661,8 @@ export class Village {
             return;
         }
         c.flying = Math.max(0, c.flying - dt / 24);
+        if (!c.flying)
+            this._tell('dragon', ...this.place(PLACES.castle[0], PLACES.castle[1] - 190));
         const a = (1 - c.flying) * 3 * TAU, away = 1 + 2.4 * Math.max(0, 1 - Math.min(c.flying, 1 - c.flying) * 9);
         const [x, y] = this.place(PLACES.castle[0] + 150 * away * Math.sin(a), PLACES.castle[1] - 150 - 40 * away * Math.cos(a * 0.5) - 26 * Math.cos(a));
         c.dragon.visible = c.flying > 0;

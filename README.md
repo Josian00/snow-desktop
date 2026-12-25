@@ -89,7 +89,9 @@ Most buildings also earn stars by themselves:
 | Skating rink | 1 ★ from every skater who comes |
 | Mountain train | 3 to 8 ★ each time it leaves |
 | Viking ship | 2 to 5 ★ for every trip across the fjord, and now and then a treasure |
-| Lighthouse | 1 ★ every minute, also while the computer is off (for up to 10 hours) |
+| Castle | 5 to 10 ★ in gold from every flight of its dragon |
+| Fireworks | Nothing, but Santa sees them and comes 10% more often |
+| Lighthouse | 1 ★ every minute, also while the computer is off (for up to 3 hours) |
 | Stave church | 10% on top of everything you earn |
 
 The number next to the stars is how many fish the cat has had.
