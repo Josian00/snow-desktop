@@ -18,6 +18,7 @@ const NARROWEST = 1200;
 const LOWEST_ON_PHONES = 760;           // the lower, the larger everything in it
 const READABLE = 13 / 15;               // on touch screens: size of speech bubbles, compared to the desktop
 const SHARPNESS_ON_PHONES = 1.5;
+const EDGE = 26;                        // CSS pixels of plain snow at the bottom of touch screens, where swipes belong to the system
 const SHARPNESS = 2;                    // at most this many pixels per CSS pixel
 const BLURRIEST = 0.7;                   // how far that may go down on slow computers
 const SHORTEST_FRAME = 12;              // ms; fast screens needn't cost more power
@@ -26,6 +27,7 @@ const DRIFT = 90;                       // seconds between colours of the ever c
 const SAVE_PAUSE = 20;                  // seconds between saves while playing
 // --------------------------------------
 
+const PICTURE = 1800 / 2880;             // height of the landscape, compared to its width
 const SCENE = 'monitor-0', COLUMN = 6;    // the same format as the desktop version
 const CALM = 'snow-desktop-calm';       // whether to save power; only for this device
 
@@ -65,7 +67,9 @@ if (saves.isLink(location.hash)) {
 const saved = await saves.open();
 let game, textures;
 let scene = null, zoom = 1, sharpest = phone ? SHARPNESS_ON_PHONES : SHARPNESS;
+let edge = 0;               // of the canvas, in its pixels
 let upright = false;        // a phone that has to be turned first
+let offered = false;        // to hide the bars of the browser
 let welcome = !Object.hasOwn(saved, SCENE);
 let leaving = false;        // the page is about to be loaded again
 let touched = false;        // somebody plays in this tab
@@ -129,7 +133,12 @@ function build() {
     canvas.width = Math.round(w * sharp);
     canvas.height = Math.round(h * sharp);
     stage.scale = canvas.width / width;
-    if (scene && scene.w === width && scene.h === height)
+    const top = touchScreen ? height - Math.round(EDGE / zoom) : height;     // of that plain snow
+    edge = Math.round((height - top) * stage.scale);
+    // Wide screens cut off some of the landscape. Rather more of the sky, so that the lake shows above the snow.
+    const lift = touchScreen ? Math.max(0, Math.min(EDGE + 14, (w * PICTURE - h) / 2)) : 0;
+    root.style.setProperty('--lift', `${lift}px`);
+    if (scene && scene.w === width && scene.h === top)
         return;
     if (scene) {
         collect();
@@ -137,11 +146,81 @@ function build() {
         scene = null;
     }
     stage.root = new Clutter.Actor({width, height});
-    const area = {x: 0, y: 0, width, height, monitor: {x: 0, y: 0, width, height}};
+    const area = {x: 0, y: 0, width, height: top, monitor: {x: 0, y: -lift / zoom, width, height}};
     scene = new Scene(stage.root, area, textures, stretch(saved[SCENE], width), game);
     if (welcome)
         $('howto').showModal();
+    else
+        offerRoom();
     welcome = false;
+}
+
+// Carries the bottom of the scene on to the edge of the screen.
+function drawEdge() {
+    const {width, height} = canvas, y = height - edge;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(canvas, 0, y - 2, width, 1, 0, y - 1, width, edge + 1);
+    ctx.fillStyle = 'rgba(12, 20, 32, 0.12)';
+    for (let i = 1; i < 5; i++)
+        ctx.fillRect(0, y + edge * i / 5, width, edge);
+}
+
+// ---- As much room as possible on phones ----
+
+const isApp = () => navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const canFill = !!document.fullscreenEnabled;
+const apple = /iPhone|iPod|iPad/.test(navigator.userAgent) || 'standalone' in navigator;
+const canSwipe = phone && !canFill && apple;
+
+async function fillScreen() {
+    try {
+        await root.requestFullscreen({navigationUI: 'hide'});
+        if (phone)
+            await screen.orientation.lock('landscape');
+    } catch (e) {
+        console.info('Snow Desktop: no full screen:', e);
+    }
+}
+
+// How high the bars of the browser are
+const bars = () => Math.min(screen.width, screen.height) - innerHeight;
+
+function offerRoom() {
+    $('wider').hidden = !phone || isApp() || !!document.fullscreenElement || !(canFill || canSwipe && bars() > 10);
+    if (canSwipe && !isApp() && !upright && bars() > 10 && !offered)
+        showSwipe();
+}
+
+function showSwipe() {
+    offered = true;
+    root.classList.add('tall');
+    if (scrollY > 2000)
+        scrollTo(0, 0);
+    $('swipe').hidden = false;
+}
+
+$('wider').onclick = () => canFill ? fillScreen() : showSwipe();
+$('stay').onclick = () => ($('swipe').hidden = true);
+let swiped = 0;
+addEventListener('scroll', () => {
+    if ($('swipe').hidden || scrollY < 30)
+        return;
+    clearTimeout(swiped);
+    swiped = setTimeout(() => ($('swipe').hidden = true), 350);
+});
+
+if (phone && canFill && !saves.inExtension) {
+    // Browsers only allow it right after a tap. Once is enough, in case somebody doesn't want it.
+    let asked = false;
+    addEventListener('pointerup', e => {
+        if (asked || isApp() || e.pointerType === 'mouse')
+            return;
+        asked = true;
+        fillScreen();
+    }, true);
+    $('tap').hidden = false;
+    $('turn').onclick = fillScreen;
+    document.addEventListener('fullscreenchange', offerRoom);
 }
 
 // ---- The northern lights, in the colour chosen in the shop ----
@@ -165,12 +244,12 @@ function shine(colour) {
     }
     if (colour === 'green')
         return;
-    const lights = new Image();
+    const lights = document.createElement('div'), picture = new Image();
     lights.className = 'lights';
-    lights.alt = '';
-    lights.src = `art/aurora-${colour}.webp`;
+    picture.src = `art/aurora-${colour}.webp`;
+    lights.style.backgroundImage = `url(${picture.src})`;
     $('sky').append(lights);
-    lights.decode().then(() => {
+    picture.decode().then(() => {
         if (shining === colour)
             requestAnimationFrame(() => lights.classList.add('on'));
     }, e => console.warn('Snow Desktop: no other northern lights:', e));
@@ -259,13 +338,14 @@ addEventListener('keydown', e => e.key === 'Escape' && book.menu.close());
 // ---- Help and settings ----
 
 $('help').onclick = () => $('howto').showModal();
-$('fullscreen').hidden = !document.fullscreenEnabled;      // not on iPhones
+$('howto').onclose = offerRoom;
+$('fullscreen').hidden = !canFill;
 $('fullscreen').onclick = () => {
     $('settings').close();
     if (document.fullscreenElement)
         document.exitFullscreen();
     else
-        document.documentElement.requestFullscreen?.();
+        fillScreen();
 };
 
 const tell = text => ($('message').textContent = text);
@@ -296,7 +376,6 @@ $('calm').onchange = () => {
 
 // ---- On the home screen ----
 
-const isApp = () => navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 let offer = null;           // Chrome's own question, for later
 if (touchScreen && !saves.inExtension) {
     addEventListener('beforeinstallprompt', e => {
@@ -310,7 +389,7 @@ function explainApp() {
     $('app').hidden = !touchScreen || saves.inExtension || isApp();
     $('install').hidden = !offer;
     $('how').textContent = offer ? 'It opens without the bars of the browser and works without the internet.'
-        : 'standalone' in navigator ? 'Tap Share and then "Add to Home Screen". It works without the internet, and Safari ' +
+        : apple ? 'Tap Share and then "Add to Home Screen". It works without the internet, and Safari ' +
             "won't clear it after a while. The app starts with a new game, so copy yours as a link first and open it there."
             : 'Choose "Add to Home screen" or "Install" in the menu of your browser. It also works without the internet.';
 }
@@ -463,6 +542,8 @@ function frame(now) {
         animate(dt);
         shine(aurora(now / 1000));
         render(ctx);
+        if (edge)
+            drawEdge();
     } catch (e) {
         console.error('Snow Desktop:', e);      // and carry on
     }

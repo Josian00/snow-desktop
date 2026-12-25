@@ -57,9 +57,9 @@ export function listen(canvas, view) {
 
     // Where the finger is in the scene, seen from where it took hold.
     function place({x, y}) {
-        const {zoom} = view(), dx = x - finger.x, dy = y - finger.y;
+        const {scene, zoom} = view(), dx = x - finger.x, dy = y - finger.y;
         const lift = finger.lifts ? Math.min(LIFT, Math.hypot(dx, dy)) : 0;
-        return {x: finger.aim.x + dx / zoom, y: finger.aim.y + (dy - lift) / zoom};
+        return {x: finger.aim.x + dx / zoom, y: Math.min(scene.h, finger.aim.y + (dy - lift) / zoom)};
     }
 
     function press() {
@@ -105,6 +105,9 @@ export function listen(canvas, view) {
         pinch = {tree, apart, scene};
     }
 
+    // No menus, no magnifier, and no going back when a finger starts at the edge.
+    canvas.addEventListener('touchstart', e => e.cancelable && e.preventDefault(), {passive: false});
+
     canvas.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' || !view().scene)
             return;
@@ -115,7 +118,7 @@ export function listen(canvas, view) {
             startPinch();
         if (fingers.size > 1)
             return;
-        finger = {id: e.pointerId, ...at, aim: aim(scene, at.x / zoom, at.y / zoom, zoom), pressed: false, lifts: false};
+        finger = {id: e.pointerId, ...at, aim: aim(scene, at.x / zoom, Math.min(scene.h - 1, at.y / zoom), zoom), pressed: false, lifts: false};
         if (finger.aim.removable)
             finger.timer = setTimeout(showRing, HOLD_SHOWN);
     });

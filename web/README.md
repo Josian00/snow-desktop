@@ -22,6 +22,9 @@ Turn a phone sideways, because the fjord is wide. Fingers work like this:
 | Pinch a tree | Change its size |
 | Press and hold until the ring is full | Remove a tree, smash a snowball or sell something |
 
+On Android the game switches to full screen with the first tap. iPhones don't allow that for web pages, so there it asks for a swipe
+that hides the bars of the browser; the home screen (below) is the only real full screen. The button at the top right does it again.
+
 **Add it to the home screen** to play without the bars of the browser and without the internet. On Android, that's in the settings
 of the game or in the menu of the browser. On an iPhone or iPad, tap Share and then "Add to Home Screen". The app starts with its own
 game there, so copy yours as a link first and open it in the app.

@@ -36,9 +36,9 @@
 <script type="module" src="main.js" onerror="document.getElementById('broken').hidden = false"></script>
 </head>
 <body>
-<div id="sky"><img src="art/fjord.webp" alt=""></div>
+<div id="sky"></div>
 <canvas id="scene" aria-label="A snowy fjord with a village, Christmas trees and snowmen"></canvas>
-<div id="bar"><button type="button" id="help" aria-label="How to play">?</button></div>
+<div id="bar"><button type="button" id="wider" aria-label="Full screen" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button><button type="button" id="help" aria-label="How to play">?</button></div>
 <button type="button" id="close" aria-label="Close the book" hidden>✕</button>
 <div id="hold" hidden><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle cx="40" cy="40" r="36" pathLength="1"/></svg></div>
 
@@ -83,10 +83,17 @@
     <form method="dialog"><button class="main">Done</button></form>
 </dialog>
 
+<div id="swipe" hidden>
+    <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 52V14M20 26l12-12 12 12"/></svg>
+    <p><b>Swipe up here for more room</b></p>
+    <p>This hides the bars of the browser. For a real full screen, tap Share and then "Add to Home Screen".</p>
+    <button type="button" id="stay">Play like this</button>
+</div>
+
 <div id="turn">
     <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><rect x="19" y="8" width="26" height="48" rx="5"/><path d="M29 50h6"/></svg>
     <p><b>Turn your phone sideways</b></p>
-    <p>The fjord is wide. If nothing happens, switch off the rotation lock.</p>
+    <p>The fjord is wide. If nothing happens, switch off the rotation lock<span id="tap" hidden> or tap here</span>.</p>
 </div>
 
 <noscript>This game needs JavaScript.</noscript>
